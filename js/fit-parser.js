@@ -683,6 +683,7 @@ function buildActivitySummary(parsed) {
     messageCounts: parsed.messageCounts,
     meta: {
       sportCode,
+      subSportCode,
       sportLabel,
       subSportLabel,
       isRunning,

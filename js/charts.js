@@ -4,6 +4,7 @@
  * - Interactive multi-metric telemetry chart (HR, Pace/Speed, Altitude, Cadence)
  */
 import { formatDuration, formatPace } from './fit-parser.js';
+import { t, formatDecimal } from './i18n.js';
 
 function downsample(records, maxPoints = 220) {
   if (records.length <= maxPoints) return records;
@@ -21,7 +22,15 @@ function downsample(records, maxPoints = 220) {
 export function renderRouteSvg(svgEl, gpsPoints, { trimEndsPct = 0, showMarkers = true } = {}) {
   svgEl.innerHTML = '';
   if (!gpsPoints || gpsPoints.length < 2) {
-    svgEl.innerHTML = `<text x="50%" y="50%" text-anchor="middle" fill="var(--ink-muted)" font-size="13">Sem coordenadas GPS neste arquivo .fit</text>`;
+    const ns = 'http://www.w3.org/2000/svg';
+    const txt = document.createElementNS(ns, 'text');
+    txt.setAttribute('x', '50%');
+    txt.setAttribute('y', '50%');
+    txt.setAttribute('text-anchor', 'middle');
+    txt.setAttribute('fill', 'var(--ink-muted)');
+    txt.setAttribute('font-size', '13');
+    txt.textContent = t('routeNoGps');
+    svgEl.appendChild(txt);
     return;
   }
 
@@ -70,7 +79,6 @@ export function renderRouteSvg(svgEl, gpsPoints, { trimEndsPct = 0, showMarkers 
     return el;
   };
 
-  // Subtle backdrop grid
   for (let gx = 40; gx < w; gx += 40) {
     svgEl.appendChild(mk('line', { x1: gx, y1: 0, x2: gx, y2: h, stroke: 'var(--border)', 'stroke-opacity': '0.45', 'stroke-width': 1 }));
   }
@@ -78,7 +86,6 @@ export function renderRouteSvg(svgEl, gpsPoints, { trimEndsPct = 0, showMarkers 
     svgEl.appendChild(mk('line', { x1: 0, y1: gy, x2: w, y2: gy, stroke: 'var(--border)', 'stroke-opacity': '0.45', 'stroke-width': 1 }));
   }
 
-  // Glow under route
   svgEl.appendChild(mk('path', {
     d: pathD,
     fill: 'none',
@@ -89,7 +96,6 @@ export function renderRouteSvg(svgEl, gpsPoints, { trimEndsPct = 0, showMarkers 
     'stroke-linejoin': 'round'
   }));
 
-  // Crisp route path
   svgEl.appendChild(mk('path', {
     d: pathD,
     fill: 'none',
@@ -113,7 +119,7 @@ export function renderRouteSvg(svgEl, gpsPoints, { trimEndsPct = 0, showMarkers 
 
 const METRIC_META = {
   hr: {
-    label: 'Frequência cardíaca',
+    labelKey: 'metricHrLong',
     unit: 'bpm',
     color: '#e05263',
     extract: (r) => (r.hr != null && r.hr > 30 ? r.hr : null),
@@ -122,7 +128,7 @@ const METRIC_META = {
     nonNegative: true
   },
   pace: {
-    label: 'Ritmo / Velocidade',
+    labelKey: 'metricPaceLong',
     unit: '',
     color: '#009aab',
     extract: (r, isRunning) => {
@@ -130,17 +136,17 @@ const METRIC_META = {
       return isRunning ? Math.min(900, 1000 / r.speedMs) : r.speedMs * 3.6;
     },
     format: (v, isRunning) => {
-      if (!isRunning) return `${v.toFixed(1).replace('.', ',')} km/h`;
+      if (!isRunning) return `${formatDecimal(v, 1)} km/h`;
       const m = Math.floor(v / 60);
       const s = Math.round(v % 60);
       if (s === 60) return `${m + 1}:00 /km`;
       return `${m}:${String(s).padStart(2, '0')} /km`;
     },
-    invert: true, // faster pace (smaller sec/km) plotted higher for running
+    invert: true,
     nonNegative: true
   },
   altitude: {
-    label: 'Elevação',
+    labelKey: 'metricAltitudeLong',
     unit: 'm',
     color: '#2b7de9',
     extract: (r) => r.altitudeM,
@@ -149,7 +155,7 @@ const METRIC_META = {
     nonNegative: false
   },
   cadence: {
-    label: 'Cadência',
+    labelKey: 'metricCadenceLong',
     unit: 'spm',
     color: '#8b5cf6',
     extract: (r) => (r.cadence != null && r.cadence > 0 ? r.cadence : null),
@@ -162,6 +168,7 @@ const METRIC_META = {
 export function renderTelemetryChart(svgEl, readoutEl, activity, metricKey) {
   svgEl.innerHTML = '';
   const meta = METRIC_META[metricKey] || METRIC_META.hr;
+  const metricLabel = t(meta.labelKey);
   const isRunning = activity.meta.isRunning;
   const invertY = metricKey === 'pace' && isRunning;
 
@@ -174,8 +181,16 @@ export function renderTelemetryChart(svgEl, readoutEl, activity, metricKey) {
     .filter((p) => p.y != null && Number.isFinite(p.y));
 
   if (rawPoints.length < 2) {
-    svgEl.innerHTML = `<text x="50%" y="50%" text-anchor="middle" fill="var(--ink-muted)" font-size="13">Este arquivo .fit não contém série de ${meta.label.toLowerCase()}.</text>`;
-    if (readoutEl) readoutEl.textContent = 'Sem dados disponíveis para esta métrica.';
+    const ns = 'http://www.w3.org/2000/svg';
+    const txt = document.createElementNS(ns, 'text');
+    txt.setAttribute('x', '50%');
+    txt.setAttribute('y', '50%');
+    txt.setAttribute('text-anchor', 'middle');
+    txt.setAttribute('fill', 'var(--ink-muted)');
+    txt.setAttribute('font-size', '13');
+    txt.textContent = t('chartNoSeries', { metric: metricLabel.toLowerCase() });
+    svgEl.appendChild(txt);
+    if (readoutEl) readoutEl.textContent = t('chartNoDataReadout');
     return;
   }
 
@@ -220,7 +235,6 @@ export function renderTelemetryChart(svgEl, readoutEl, activity, metricKey) {
     return el;
   };
 
-  // Gradient fill
   const defs = mk('defs', {});
   const gradId = `grad-${metricKey}`;
   const grad = mk('linearGradient', { id: gradId, x1: '0', y1: '0', x2: '0', y2: '1' });
@@ -229,7 +243,6 @@ export function renderTelemetryChart(svgEl, readoutEl, activity, metricKey) {
   defs.appendChild(grad);
   svgEl.appendChild(defs);
 
-  // Horizontal grid + Y labels (4 ticks)
   for (let i = 0; i <= 3; i++) {
     const frac = i / 3;
     const val = invertY ? (minY + frac * (maxY - minY)) : (maxY - frac * (maxY - minY));
@@ -252,20 +265,18 @@ export function renderTelemetryChart(svgEl, readoutEl, activity, metricKey) {
     }, labelTxt));
   }
 
-  // X axis labels
   const useDist = activity.records.some((r) => r.distM != null && r.distM > 0);
   for (let i = 0; i <= 4; i++) {
     const frac = i / 4;
     const val = minX + frac * (maxX - minX);
     const xPos = padL + frac * plotW;
-    const txt = useDist ? `${val.toFixed(1).replace('.', ',')} km` : `${Math.round(val)} min`;
+    const txt = useDist ? `${formatDecimal(val, 1)} km` : `${Math.round(val)} min`;
     svgEl.appendChild(mk('text', {
       x: xPos, y: h - 7, 'text-anchor': i === 0 ? 'start' : i === 4 ? 'end' : 'middle',
       fill: 'var(--ink-muted)', 'font-size': 10.5
     }, txt));
   }
 
-  // Line & area paths
   const lineD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${mapX(p.x).toFixed(1)} ${mapY(p.y).toFixed(1)}`).join(' ');
   const areaD = `${lineD} L${mapX(pts[pts.length - 1].x).toFixed(1)} ${(padT + plotH).toFixed(1)} L${mapX(pts[0].x).toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
 
@@ -275,7 +286,6 @@ export function renderTelemetryChart(svgEl, readoutEl, activity, metricKey) {
     'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
   }));
 
-  // Interactive hover crosshair
   const vLine = mk('line', {
     x1: 0, y1: padT, x2: 0, y2: padT + plotH,
     stroke: 'var(--ink-muted)', 'stroke-dasharray': '3 3', opacity: 0
@@ -288,7 +298,7 @@ export function renderTelemetryChart(svgEl, readoutEl, activity, metricKey) {
   svgEl.appendChild(dot);
 
   const avgY = ys.reduce((a, b) => a + b, 0) / ys.length;
-  const defaultReadout = `Média: ${meta.format(avgY, isRunning)} · Passe o mouse sobre o gráfico para inspecionar ponto a ponto.`;
+  const defaultReadout = t('chartDefaultReadout', { avg: meta.format(avgY, isRunning) });
   if (readoutEl) readoutEl.textContent = defaultReadout;
 
   const overlay = mk('rect', {
@@ -303,7 +313,6 @@ export function renderTelemetryChart(svgEl, readoutEl, activity, metricKey) {
     const frac = (clamped - padL) / plotW;
     const targetX = minX + frac * (maxX - minX);
 
-    // Binary search nearest point
     let lo = 0;
     let hi = pts.length - 1;
     while (lo < hi) {
@@ -323,11 +332,11 @@ export function renderTelemetryChart(svgEl, readoutEl, activity, metricKey) {
     dot.setAttribute('opacity', '1');
 
     if (readoutEl) {
-      const distStr = p.rec.distM != null ? `${(p.rec.distM / 1000).toFixed(2).replace('.', ',')} km` : '';
+      const distStr = p.rec.distM != null ? `${formatDecimal(p.rec.distM / 1000, 2)} km` : '';
       const timeStr = formatDuration(p.rec.t);
-      const hrStr = p.rec.hr != null ? ` · FC ${p.rec.hr} bpm` : '';
+      const hrStr = p.rec.hr != null && p.rec.hr > 30 ? ` · ${t('chartHrPrefix')} ${p.rec.hr} bpm` : '';
       const paceStr = p.rec.speedMs ? ` · ${formatPace(p.rec.speedMs, isRunning)}` : '';
-      readoutEl.textContent = `${distStr ? distStr + ' · ' : ''}${timeStr} · ${meta.label}: ${meta.format(p.y, isRunning)}${metricKey !== 'hr' ? hrStr : ''}${metricKey !== 'pace' ? paceStr : ''}`;
+      readoutEl.textContent = `${distStr ? distStr + ' · ' : ''}${timeStr} · ${metricLabel}: ${meta.format(p.y, isRunning)}${metricKey !== 'hr' ? hrStr : ''}${metricKey !== 'pace' ? paceStr : ''}`;
     }
   });
 

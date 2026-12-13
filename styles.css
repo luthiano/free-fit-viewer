@@ -61,6 +61,51 @@ a {
   border-radius: 5px;
 }
 
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 100;
+  background: var(--navy);
+  color: #ffffff;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 12px;
+}
+
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.lang-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.lang-btn.active {
+  background: var(--surface);
+  color: var(--teal-dark);
+  border-color: var(--border);
+}
+
 .container {
   max-width: 1120px;
   margin: 0 auto;
@@ -236,6 +281,70 @@ main {
   border-radius: 50%;
   background: var(--teal);
   display: inline-block;
+}
+
+/* LGPD / Privacy Highlight */
+.lgpd-callout {
+  margin: 14px auto 0;
+  max-width: 760px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  text-align: left;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #eaf8f2;
+  border: 1px solid #b5e4d0;
+  color: #0e4f38;
+  font-size: 12.5px;
+}
+
+.theme-dark .lgpd-callout {
+  background: rgba(20, 168, 141, 0.12);
+  border-color: rgba(20, 168, 141, 0.35);
+  color: #a9f2e1;
+}
+
+.lgpd-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1 1 360px;
+}
+
+.lgpd-shield {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: #0f8a5f;
+}
+
+.theme-dark .lgpd-shield {
+  color: #4de0c5;
+}
+
+.lgpd-title {
+  display: block;
+  font-weight: 800;
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+
+.lgpd-desc {
+  display: block;
+  font-size: 12px;
+  opacity: 0.92;
+  line-height: 1.4;
+}
+
+.lgpd-link {
+  font-size: 12px;
+  font-weight: 700;
+  color: inherit;
+  white-space: nowrap;
 }
 
 /* Status Banner */
@@ -609,67 +718,7 @@ details.inspector summary {
   flex-wrap: wrap;
 }
 
-/* Modal */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(10, 20, 32, 0.62);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  z-index: 60;
-}
-
-.modal-backdrop[hidden] {
-  display: none;
-}
-
-.modal-card {
-  width: 100%;
-  max-width: 500px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 20px;
-  box-shadow: var(--shadow-md);
-}
-
-.modal-card h3 {
-  margin: 0 0 6px;
-  font-size: 17px;
-}
-
-.form-field {
-  margin-bottom: 12px;
-}
-
-.form-field label {
-  display: block;
-  font-size: 12px;
-  font-weight: 700;
-  margin-bottom: 4px;
-  color: var(--ink-soft);
-}
-
-.form-field input {
-  width: 100%;
-  padding: 8px 10px;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  background: var(--surface-alt);
-  color: var(--ink);
-  font-size: 13px;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-/* Legal pages */
+/* Legal and support pages */
 .legal-card {
   max-width: 780px;
   margin: 26px auto;
@@ -677,6 +726,39 @@ details.inspector summary {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 26px 28px;
+  box-shadow: var(--shadow-sm);
+}
+
+.legal-card h1 {
+  margin-top: 0;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+
+.legal-card h2 {
+  margin-top: 22px;
+  font-size: 17px;
+}
+
+.legal-card h3 {
+  margin: 16px 0 6px;
+  font-size: 14.5px;
+  color: var(--teal-dark);
+}
+
+.lgpd-highlight-box {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #eaf8f2;
+  border: 1px solid #b5e4d0;
+  color: #0e4f38;
+  margin: 14px 0 18px;
+}
+
+.theme-dark .lgpd-highlight-box {
+  background: rgba(20, 168, 141, 0.12);
+  border-color: rgba(20, 168, 141, 0.35);
+  color: #a9f2e1;
 }
 
 @media (max-width: 960px) {

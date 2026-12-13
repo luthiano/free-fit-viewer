@@ -1,5 +1,5 @@
 /**
- * Free FIT Viewer - Main UI controller (100% client-side)
+ * Free FIT Viewer - Main UI controller (100% client-side, bilingual pt-BR / en)
  */
 import {
   parseFitArrayBuffer,
@@ -11,12 +11,23 @@ import { generateSampleFitBuffer } from './sample-fit.js';
 import { renderRouteSvg, renderTelemetryChart } from './charts.js';
 import {
   getGoogleConfig,
-  saveSessionGoogleConfig,
   parseDriveOpenState,
   requestDriveAccessToken,
   fetchDriveFitFile,
   openGoogleDrivePicker
 } from './drive-integration.js';
+import {
+  initLang,
+  getLang,
+  setLang,
+  t,
+  formatDecimal,
+  formatDateLocale,
+  getSportLabel,
+  getSubSportLabel,
+  getZoneName,
+  applyStaticTranslations
+} from './i18n.js';
 
 const state = {
   activities: [],
@@ -24,7 +35,9 @@ const state = {
   activeMetric: 'hr',
   maxHr: 185,
   privacyTrim: true,
-  pendingDriveState: null
+  pendingDriveState: null,
+  pendingDriveRetry: false,
+  lastStatus: null
 };
 
 const els = {};
@@ -33,20 +46,36 @@ function $(id) {
   return document.getElementById(id);
 }
 
-function showStatus(message, type = 'info') {
-  els.statusBanner.textContent = message;
+function showStatus(keyOrMessage, type = 'info', vars = null) {
+  const text = vars !== null ? t(keyOrMessage, vars) : keyOrMessage;
+  state.lastStatus = vars !== null ? { key: keyOrMessage, type, vars } : { raw: keyOrMessage, type };
+  els.statusBanner.textContent = text;
   els.statusBanner.className = `status-banner status-${type}`;
   els.statusBanner.hidden = false;
 }
 
+function refreshStatusLanguage() {
+  if (!state.lastStatus || els.statusBanner.hidden) return;
+  if (state.lastStatus.key) {
+    els.statusBanner.textContent = t(state.lastStatus.key, state.lastStatus.vars);
+  }
+}
+
 function hideStatus() {
+  state.lastStatus = null;
   els.statusBanner.hidden = true;
+}
+
+function updateThemeToggleLabel() {
+  const isDark = document.documentElement.classList.contains('theme-dark');
+  els.themeToggle.textContent = isDark ? t('themeLight') : t('themeDark');
+  els.themeToggle.setAttribute('aria-label', t('themeToggleLabel'));
 }
 
 function setTheme(theme) {
   const isDark = theme === 'dark';
   document.documentElement.classList.toggle('theme-dark', isDark);
-  els.themeToggle.textContent = isDark ? '☀ Claro' : '☾ Escuro';
+  updateThemeToggleLabel();
   localStorage.setItem('ffv_theme', theme);
 }
 
@@ -61,20 +90,10 @@ function initTheme() {
   }
 }
 
-function formatDatePt(date) {
-  if (!date) return 'Data não informada';
-  try {
-    return new Intl.DateTimeFormat('pt-BR', {
-      weekday: 'short',
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    }).format(date);
-  } catch {
-    return date.toISOString();
-  }
+function formatLocalizedPace(speedMs, isRunning) {
+  const formatted = formatPace(speedMs, isRunning);
+  if (getLang() === 'en') return formatted.replace(',', '.');
+  return formatted;
 }
 
 function addParsedActivity(buffer, fileName, source = 'local') {
@@ -83,7 +102,6 @@ function addParsedActivity(buffer, fileName, source = 'local') {
   state.activities.push(activity);
   state.activeIdx = state.activities.length - 1;
 
-  // Choose sensible initial chart metric available in this file
   if (activity.meta.hasHr) state.activeMetric = 'hr';
   else if (activity.records.some((r) => r.speedMs)) state.activeMetric = 'pace';
   else if (activity.meta.hasAltitude) state.activeMetric = 'altitude';
@@ -111,20 +129,22 @@ async function handleLocalFiles(fileList) {
   }
 
   if (errors.length) {
-    showStatus(`Alguns arquivos falharam: ${errors.join(' | ')}`, 'error');
+    showStatus('statusLocalErrors', 'error', { errors: errors.join(' | ') });
   } else if (loaded > 1) {
-    showStatus(`${loaded} arquivos .fit carregados localmente no navegador.`, 'success');
+    showStatus('statusLocalMultiLoaded', 'success', { count: loaded });
   }
 }
 
-function showDrivePendingBar(driveState, message = '') {
+function showDrivePendingBar(driveState, isRetry = false) {
   if (!driveState || !driveState.ids.length) {
     els.drivePendingBar.hidden = true;
     return;
   }
   state.pendingDriveState = driveState;
-  const count = driveState.ids.length;
-  els.drivePendingText.textContent = message || `${count} arquivo(s) recebido(s) do Google Drive. Clique para autorizar e abrir localmente no navegador.`;
+  state.pendingDriveRetry = isRetry;
+  els.drivePendingText.textContent = isRetry
+    ? t('drivePendingRetry')
+    : t('drivePendingDefault', { count: driveState.ids.length });
   els.drivePendingBar.hidden = false;
 }
 
@@ -134,7 +154,7 @@ function hideDrivePendingBar() {
 
 async function loadDriveFilesFromState(driveState) {
   if (!driveState || !driveState.ids.length) return;
-  showStatus(`Conectando ao Google Drive para abrir ${driveState.ids.length} arquivo(s)...`, 'info');
+  showStatus('statusDriveConnecting', 'info', { count: driveState.ids.length });
 
   let loaded = 0;
   const errors = [];
@@ -147,9 +167,7 @@ async function loadDriveFilesFromState(driveState) {
       loaded++;
     } catch (err) {
       if (err.message === 'GOOGLE_CLIENT_ID_MISSING') {
-        showDrivePendingBar(driveState, 'Arquivo recebido do Google Drive. Configure o Google Client ID para abrir.');
-        openDriveConfigDialog('Recebemos um arquivo vindo do Google Drive, mas o Google Client ID (modo Testing) ainda não foi informado.');
-        showStatus('Informe o Google Client ID na configuração do Drive para concluir a abertura.', 'warn');
+        showStatus('statusDriveUnavailable', 'warn', {});
         return;
       }
       errors.push(err.message);
@@ -157,38 +175,36 @@ async function loadDriveFilesFromState(driveState) {
   }
 
   if (errors.length) {
-    showDrivePendingBar(driveState, 'Não foi possível concluir a abertura automática (ex.: popup bloqueado). Clique no botão ao lado para autorizar e abrir:');
-    showStatus(`Erro ao abrir do Google Drive: ${errors.join(' | ')}`, 'error');
+    showDrivePendingBar(driveState, true);
+    showStatus('statusDriveError', 'error', { errors: errors.join(' | ') });
   } else if (loaded > 0) {
     state.pendingDriveState = null;
+    state.pendingDriveRetry = false;
     hideDrivePendingBar();
-    showStatus(`${loaded} arquivo(s) .fit carregado(s) do Google Drive diretamente na memória do navegador.`, 'success');
+    showStatus('statusDriveLoaded', 'success', { count: loaded });
   }
 }
 
 async function handleDriveButtonClick() {
   const cfg = getGoogleConfig();
   if (!cfg.clientId) {
-    openDriveConfigDialog(
-      'Configure o Google Client ID (e opcionalmente a API Key para o seletor de arquivos) do seu projeto em modo Testing no Google Cloud.'
-    );
+    showStatus('statusDriveUnavailable', 'warn', {});
     return;
   }
 
-  // Without a Google Picker API Key, connect/install the app into Google Drive ("Open with")
   if (!cfg.apiKey) {
     try {
-      showStatus('Conectando ao Google Drive (escopos mínimos drive.file e drive.install)...', 'info');
+      showStatus('statusDriveInstallConnecting', 'info', {});
       await requestDriveAccessToken({ prompt: 'consent' });
-      showStatus('Google Drive conectado! Agora clique com o botão direito em qualquer .fit no Google Drive e escolha "Abrir com → Free FIT Viewer". (Para abrir o seletor aqui na página, informe também uma API Key em ⚙ Drive.)', 'success');
+      showStatus('statusDriveInstallDone', 'success', {});
     } catch (err) {
-      showStatus(`Google Drive: ${err.message}`, 'error');
+      showStatus('statusDriveGenericError', 'error', { error: err.message });
     }
     return;
   }
 
   try {
-    showStatus('Abrindo seletor do Google Drive...', 'info');
+    showStatus('statusDrivePickerOpening', 'info', {});
     const picked = await openGoogleDrivePicker();
     if (!picked.length) {
       hideStatus();
@@ -202,21 +218,8 @@ async function handleDriveButtonClick() {
       )
     });
   } catch (err) {
-    showStatus(`Google Drive: ${err.message}`, 'error');
+    showStatus('statusDriveGenericError', 'error', { error: err.message });
   }
-}
-
-function openDriveConfigDialog(hintText = '') {
-  const cfg = getGoogleConfig();
-  els.cfgClientId.value = cfg.clientId;
-  els.cfgApiKey.value = cfg.apiKey;
-  els.cfgAppId.value = cfg.appId;
-  els.cfgHint.textContent = hintText || 'Estes valores ficam apenas na sessão atual do navegador (sessionStorage) para testes em modo Testing no Google Cloud.';
-  els.driveModal.hidden = false;
-}
-
-function closeDriveConfigDialog() {
-  els.driveModal.hidden = true;
 }
 
 function renderFileTabs() {
@@ -245,40 +248,46 @@ function renderKpis(act) {
 
   const cards = [
     {
-      label: 'Distância',
-      val: s.distanceKm > 0 ? `${s.distanceKm.toFixed(2).replace('.', ',')}` : '—',
+      label: t('kpiDistance'),
+      val: s.distanceKm > 0 ? formatDecimal(s.distanceKm, 2) : '—',
       unit: s.distanceKm > 0 ? 'km' : '',
-      sub: `${s.recordCount} registros decodificados`
+      sub: t('kpiRecordsDecoded', { count: s.recordCount })
     },
     {
-      label: 'Tempo de treino',
+      label: t('kpiDuration'),
       val: formatDuration(s.timerSec),
       unit: '',
-      sub: s.elapsedSec > s.timerSec + 5 ? `Total decorrido: ${formatDuration(s.elapsedSec)}` : 'Tempo em movimento'
+      sub: s.elapsedSec > s.timerSec + 5
+        ? t('kpiTotalElapsed', { time: formatDuration(s.elapsedSec) })
+        : t('kpiMovingTime')
     },
     {
-      label: isRun ? 'Ritmo médio' : 'Velocidade média',
-      val: formatPace(s.avgSpeedMs, isRun),
+      label: isRun ? t('kpiAvgPace') : t('kpiAvgSpeed'),
+      val: formatLocalizedPace(s.avgSpeedMs, isRun),
       unit: '',
-      sub: s.decouplingPct != null ? `Deriva Pa:Hr: ${s.decouplingPct > 0 ? '+' : ''}${String(s.decouplingPct).replace('.', ',')}%` : 'Sem cálculo de deriva'
+      sub: s.decouplingPct != null
+        ? t('kpiDecoupling', { val: `${s.decouplingPct > 0 ? '+' : ''}${formatDecimal(s.decouplingPct, 1)}` })
+        : t('kpiNoDecoupling')
     },
     {
-      label: 'FC média / máx',
+      label: t('kpiHr'),
       val: s.avgHr != null ? `${s.avgHr}` : '—',
       unit: s.avgHr != null ? 'bpm' : '',
-      sub: s.maxHr != null ? `Pico: ${s.maxHr} bpm` : 'Sem sensor de FC'
+      sub: s.maxHr != null ? t('kpiPeakHr', { hr: s.maxHr }) : t('kpiNoHrSensor')
     },
     {
-      label: 'Ganho de elevação',
+      label: t('kpiElevation'),
       val: s.totalAscent != null ? `${Math.round(s.totalAscent)}` : '—',
       unit: s.totalAscent != null ? 'm' : '',
-      sub: s.totalDescent != null ? `Descida: ${Math.round(s.totalDescent)} m` : 'Altímetro / GPS'
+      sub: s.totalDescent != null ? t('kpiDescent', { m: Math.round(s.totalDescent) }) : t('kpiAltimeterGps')
     },
     {
-      label: 'Cadência / Calorias',
+      label: t('kpiCadenceCal'),
       val: s.avgCadence != null ? `${s.avgCadence}` : (s.calories != null ? `${s.calories}` : '—'),
       unit: s.avgCadence != null ? s.cadenceUnit : (s.calories != null ? 'kcal' : ''),
-      sub: s.avgCadence != null && s.calories != null ? `${s.calories} kcal estimadas` : (s.avgPower ? `${s.avgPower} W médios` : 'Métrica complementar')
+      sub: s.avgCadence != null && s.calories != null
+        ? t('kpiCaloriesEst', { kcal: s.calories })
+        : (s.avgPower ? t('kpiAvgPower', { w: s.avgPower }) : t('kpiExtraMetric'))
     }
   ];
 
@@ -306,7 +315,7 @@ function renderZones(act) {
   if (zData.totalSec === 0) {
     const p = document.createElement('p');
     p.className = 'muted-note';
-    p.textContent = 'Este arquivo não possui dados de frequência cardíaca para calcular zonas.';
+    p.textContent = t('zonesEmpty');
     els.zonesContainer.appendChild(p);
     return;
   }
@@ -322,9 +331,9 @@ function renderZones(act) {
       </div>
       <div class="zone-track"><div class="zone-fill"></div></div>
     `;
-    row.querySelector('.zone-name').textContent = z.name;
+    row.querySelector('.zone-name').textContent = getZoneName(z.id);
     row.querySelector('.zone-range').textContent = z.id === 'Z5' ? `≥ ${z.minBpm} bpm` : `${z.minBpm}–${z.maxBpm} bpm`;
-    row.querySelector('.zone-time').textContent = `${formatDuration(z.seconds)} (${String(z.pct).replace('.', ',')}%)`;
+    row.querySelector('.zone-time').textContent = `${formatDuration(z.seconds)} (${formatDecimal(z.pct, 1)}%)`;
     const fill = row.querySelector('.zone-fill');
     fill.style.width = `${Math.max(z.pct > 0 ? 2 : 0, z.pct)}%`;
     fill.style.background = z.color;
@@ -336,26 +345,41 @@ function renderLaps(act) {
   els.lapsBody.innerHTML = '';
   const isRun = act.meta.isRunning;
 
+  if (els.colPaceHeader) {
+    els.colPaceHeader.textContent = isRun ? t('colPace') : t('colSpeed');
+  }
+
   if (!act.laps.length) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
     td.colSpan = 6;
     td.className = 'muted-note';
-    td.textContent = 'Sem parciais disponíveis neste arquivo.';
+    td.textContent = t('lapsEmpty');
     tr.appendChild(td);
     els.lapsBody.appendChild(tr);
     return;
   }
 
-  els.lapsSourceBadge.textContent = act.laps[0].source === 'fit' ? 'Laps nativos (.fit)' : 'Splits automáticos (1 km)';
+  els.lapsSourceBadge.textContent = act.laps[0].source === 'fit'
+    ? t('lapsSourceFit')
+    : t('lapsSourceAuto');
 
   for (const lap of act.laps) {
     const tr = document.createElement('tr');
+    let lapLabel;
+    if (lap.source === 'fit') {
+      lapLabel = t('lapLabelFit', { n: lap.index });
+    } else if (lap.distanceKm < 0.98) {
+      lapLabel = t('lapLabelAutoPartial', { n: lap.index, dist: formatDecimal(lap.distanceKm, 2) });
+    } else {
+      lapLabel = t('lapLabelAutoKm', { n: lap.index });
+    }
+
     const cols = [
-      lap.label,
-      `${lap.distanceKm.toFixed(2).replace('.', ',')} km`,
+      lapLabel,
+      `${formatDecimal(lap.distanceKm, 2)} km`,
       formatDuration(lap.timeSec),
-      formatPace(lap.avgSpeedMs, isRun),
+      formatLocalizedPace(lap.avgSpeedMs, isRun),
       lap.avgHr != null ? `${lap.avgHr} bpm` : '—',
       lap.avgCadence != null ? `${lap.avgCadence} ${act.summary.cadenceUnit}` : '—'
     ];
@@ -370,17 +394,38 @@ function renderLaps(act) {
 
 function renderInspector(act) {
   const hdr = act.headers[0] || {};
-  const info = {
-    arquivo: act.fileName,
-    tamanhoBytes: act.fileSize,
-    origem: act.source === 'google-drive' ? 'Google Drive (drive.file)' : act.source === 'demo' ? 'Binário .FIT sintético (Demo)' : 'Arquivo local',
-    protocoloFIT: hdr.protocolVersion || '—',
-    perfilFIT: hdr.profileVersion || '—',
-    integridadeCRC16: act.crcValid ? 'OK' : 'Aviso (CRC divergente ou zerado)',
-    esporte: `${act.meta.sportLabel}${act.meta.subSportLabel ? ' / ' + act.meta.subSportLabel : ''}`,
-    dispositivo: act.meta.deviceLabel,
-    contagemMensagens: act.messageCounts
-  };
+  const sport = getSportLabel(act.meta.sportCode);
+  const subSport = getSubSportLabel(act.meta.subSportCode);
+  const origin = act.source === 'google-drive'
+    ? t('inspectorOriginDrive')
+    : act.source === 'demo'
+      ? t('inspectorOriginDemo')
+      : t('inspectorOriginLocal');
+  const crcText = act.crcValid ? t('inspectorCrcOk') : t('inspectorCrcWarn');
+
+  const info = getLang() === 'en'
+    ? {
+        file: act.fileName,
+        sizeBytes: act.fileSize,
+        source: origin,
+        fitProtocol: hdr.protocolVersion || '—',
+        fitProfile: hdr.profileVersion || '—',
+        crc16Integrity: crcText,
+        sport: `${sport}${subSport ? ' / ' + subSport : ''}`,
+        device: act.meta.deviceLabel,
+        messageCounts: act.messageCounts
+      }
+    : {
+        arquivo: act.fileName,
+        tamanhoBytes: act.fileSize,
+        origem: origin,
+        protocoloFIT: hdr.protocolVersion || '—',
+        perfilFIT: hdr.profileVersion || '—',
+        integridadeCRC16: crcText,
+        esporte: `${sport}${subSport ? ' / ' + subSport : ''}`,
+        dispositivo: act.meta.deviceLabel,
+        contagemMensagens: act.messageCounts
+      };
   els.inspectorPre.textContent = JSON.stringify(info, null, 2);
 }
 
@@ -395,14 +440,16 @@ function renderAll() {
 
   renderFileTabs();
 
-  els.actTitle.textContent = `${act.meta.sportLabel}${act.meta.subSportLabel ? ' · ' + act.meta.subSportLabel : ''}`;
-  els.actSubtitle.textContent = `${formatDatePt(act.meta.startTime)} · ${act.meta.deviceLabel} · ${act.fileName}`;
+  const sportLabel = getSportLabel(act.meta.sportCode);
+  const subSportLabel = getSubSportLabel(act.meta.subSportCode);
+  els.actTitle.textContent = `${sportLabel}${subSportLabel ? ' · ' + subSportLabel : ''}`;
+  els.actSubtitle.textContent = `${formatDateLocale(act.meta.startTime)} · ${act.meta.deviceLabel} · ${act.fileName}`;
   els.actSourceBadge.textContent = act.source === 'google-drive'
-    ? 'Google Drive'
+    ? t('badgeSourceDrive')
     : act.source === 'demo'
-      ? 'Demo (.fit sintético)'
-      : 'Local (.fit)';
-  els.crcBadge.textContent = act.crcValid ? 'FIT CRC OK' : 'FIT lido (CRC parcial)';
+      ? t('badgeSourceDemo')
+      : t('badgeSourceLocal');
+  els.crcBadge.textContent = act.crcValid ? t('badgeCrcOk') : t('badgeCrcWarn');
   els.crcBadge.className = `badge ${act.crcValid ? 'badge-ok' : 'badge-warn'}`;
 
   renderKpis(act);
@@ -412,7 +459,6 @@ function renderAll() {
     showMarkers: true
   });
 
-  // Update metric buttons
   els.metricButtons.forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.metric === state.activeMetric);
   });
@@ -421,6 +467,16 @@ function renderAll() {
   renderZones(act);
   renderLaps(act);
   renderInspector(act);
+}
+
+function applyLanguageUI() {
+  applyStaticTranslations();
+  updateThemeToggleLabel();
+  refreshStatusLanguage();
+  if (state.pendingDriveState) {
+    showDrivePendingBar(state.pendingDriveState, state.pendingDriveRetry);
+  }
+  renderAll();
 }
 
 function downloadBlob(content, fileName, mimeType) {
@@ -473,6 +529,13 @@ function bindEvents() {
     setTheme(next);
   });
 
+  els.langButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setLang(btn.dataset.langBtn);
+      applyLanguageUI();
+    });
+  });
+
   els.fileInput.addEventListener('change', (e) => {
     handleLocalFiles(e.target.files);
     e.target.value = '';
@@ -480,7 +543,6 @@ function bindEvents() {
 
   els.btnLocalFile.addEventListener('click', () => els.fileInput.click());
   els.btnDrive.addEventListener('click', handleDriveButtonClick);
-  els.btnDriveSettings.addEventListener('click', () => openDriveConfigDialog());
   els.btnDriveAuthorizeOpen.addEventListener('click', async () => {
     if (state.pendingDriveState) {
       await loadDriveFilesFromState(state.pendingDriveState);
@@ -491,14 +553,14 @@ function bindEvents() {
     hideStatus();
     try {
       const sampleBuf = generateSampleFitBuffer();
-      addParsedActivity(sampleBuf, 'demo-corrida-8km.fit', 'demo');
-      showStatus('Treino demonstrativo decodificado a partir de um arquivo .FIT binário real gerado na memória.', 'success');
+      const sampleName = getLang() === 'en' ? 'sample-run-8km.fit' : 'demo-corrida-8km.fit';
+      addParsedActivity(sampleBuf, sampleName, 'demo');
+      showStatus('statusDemoLoaded', 'success', {});
     } catch (err) {
-      showStatus(`Erro ao gerar demo: ${err.message}`, 'error');
+      showStatus('statusDemoError', 'error', { error: err.message });
     }
   });
 
-  // Drag & drop anywhere on dropzone or window
   const dz = els.dropZone;
   ['dragenter', 'dragover'].forEach((evName) => {
     dz.addEventListener(evName, (e) => {
@@ -543,35 +605,17 @@ function bindEvents() {
 
   els.btnExportJson.addEventListener('click', exportCurrentJson);
   els.btnExportCsv.addEventListener('click', exportCurrentCsv);
-
-  els.btnCloseModal.addEventListener('click', closeDriveConfigDialog);
-  els.driveModal.addEventListener('click', (e) => {
-    if (e.target === els.driveModal) closeDriveConfigDialog();
-  });
-
-  els.driveConfigForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    saveSessionGoogleConfig({
-      clientId: els.cfgClientId.value,
-      apiKey: els.cfgApiKey.value,
-      appId: els.cfgAppId.value
-    });
-    closeDriveConfigDialog();
-    showStatus('Configuração do Google Drive salva nesta sessão.', 'success');
-
-    if (state.pendingDriveState) {
-      await loadDriveFilesFromState(state.pendingDriveState);
-    }
-  });
 }
 
 function init() {
+  initLang();
+
   els.themeToggle = $('themeToggle');
+  els.langButtons = Array.from(document.querySelectorAll('[data-lang-btn]'));
   els.dropZone = $('dropZone');
   els.fileInput = $('fileInput');
   els.btnLocalFile = $('btnLocalFile');
   els.btnDrive = $('btnDrive');
-  els.btnDriveSettings = $('btnDriveSettings');
   els.btnDemo = $('btnDemo');
   els.statusBanner = $('statusBanner');
   els.drivePendingBar = $('drivePendingBar');
@@ -593,25 +637,18 @@ function init() {
   els.zonesContainer = $('zonesContainer');
   els.lapsBody = $('lapsBody');
   els.lapsSourceBadge = $('lapsSourceBadge');
+  els.colPaceHeader = $('colPaceHeader');
   els.inspectorPre = $('inspectorPre');
   els.btnExportJson = $('btnExportJson');
   els.btnExportCsv = $('btnExportCsv');
-  els.driveModal = $('driveModal');
-  els.btnCloseModal = $('btnCloseModal');
-  els.driveConfigForm = $('driveConfigForm');
-  els.cfgClientId = $('cfgClientId');
-  els.cfgApiKey = $('cfgApiKey');
-  els.cfgAppId = $('cfgAppId');
-  els.cfgHint = $('cfgHint');
 
   initTheme();
+  applyLanguageUI();
   bindEvents();
 
-  // Check if opened directly from Google Drive ("Open with")
-  // Show a 1-click button immediately so browser popup blockers never trap OAuth
   const driveState = parseDriveOpenState();
   if (driveState) {
-    showDrivePendingBar(driveState);
+    showDrivePendingBar(driveState, false);
   }
 }
 

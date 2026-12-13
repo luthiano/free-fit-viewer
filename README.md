@@ -2,12 +2,14 @@
 
 Visualizador gratuito, open-source (MIT) e 100% client-side para arquivos `.fit` (*Flexible and Interoperable Data Transfer*), com suporte a arrastar-e-soltar local e integração nativa ao menu **"Abrir com"** do **Google Drive**.
 
-URL prevista de publicação: `https://luthiano.com/free-fit-viewer/`
+URL de publicação: `https://luthiano.com/free-fit-viewer/`
 
 > **Aviso de independência:** projeto pessoal independente de Luthiano Vasconcelos, sem vínculo institucional com o TRE-CE e sem afiliação oficial com Garmin, ANT+, Amazfit/Zepp ou Google.
 
 ## Principais características
 - **100% client-side (zero backend):** o arquivo `.fit` é decodificado diretamente na memória do navegador; nenhum dado de treino ou coordenada GPS é enviado a servidores.
+- **Conformidade por arquitetura (LGPD, GDPR e CPRA):** sem coleta, armazenamento, venda ou compartilhamento de dados pessoais ou sensíveis de saúde.
+- **Interface bilíngue (PT-BR / EN) e acessibilidade:** detecção automática de idioma, seletor `PT | EN`, navegação por teclado (*skip link*) e widget oficial **VLibras (Gov.br)**.
 - **Parser `.fit` puro em JavaScript (MIT, zero dependências):** lê cabeçalhos FIT 1.0/2.0, validação CRC-16, *developer fields*, timestamps comprimidos, sessões, laps e registros de telemetria.
 - **Integração Google Drive com privilégio mínimo:** usa exclusivamente os escopos não sensíveis `drive.file` e `drive.install` (sem acesso amplo ao Drive e sem necessidade de auditoria paga CASA).
 - **Visualizações incluídas no MVP:**
@@ -37,4 +39,4 @@ Abra `http://localhost:8080` no navegador.
    - **Secondary MIME types:** `application/octet-stream`
    - **Secondary file extensions:** `fit`
    - Marque suporte a abrir múltiplos arquivos.
-5. Informe o `clientId` (e `appId`) em `js/config.js` e cadastre a chave da Google Picker API como *Actions Secret* `GOOGLE_PICKER_API_KEY` (para deploy via `.github/workflows/deploy-pages.yml`) ou diretamente pelo botão **⚙ Drive** na interface para testes locais de sessão.
+5. Informe o `clientId` (e `appId`) em `js/config.js` e cadastre a chave da Google Picker API como *Actions Secret* `GOOGLE_PICKER_API_KEY` (injetada apenas no artefato de deploy via `.github/workflows/deploy-pages.yml`, mantendo o repositório público sem chaves expostas).

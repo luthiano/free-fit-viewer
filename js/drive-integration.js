@@ -4,41 +4,20 @@
  * External Google scripts are loaded lazily only when Drive integration is triggered.
  */
 import { APP_CONFIG } from './config.js';
+import { t } from './i18n.js';
 
 let accessToken = null;
 let tokenExpiryMs = 0;
 let gisLoaded = false;
 let gapiLoaded = false;
 
-const SESSION_KEY_CLIENT = 'ffv_dev_google_client_id';
-const SESSION_KEY_APIKEY = 'ffv_dev_google_api_key';
-const SESSION_KEY_APPID = 'ffv_dev_google_app_id';
-
 export function getGoogleConfig() {
   return {
-    clientId: (APP_CONFIG.google.clientId || sessionStorage.getItem(SESSION_KEY_CLIENT) || '').trim(),
-    apiKey: (APP_CONFIG.google.apiKey || sessionStorage.getItem(SESSION_KEY_APIKEY) || '').trim(),
-    appId: (APP_CONFIG.google.appId || sessionStorage.getItem(SESSION_KEY_APPID) || '').trim(),
+    clientId: (APP_CONFIG.google.clientId || '').trim(),
+    apiKey: (APP_CONFIG.google.apiKey || '').trim(),
+    appId: (APP_CONFIG.google.appId || '').trim(),
     scopes: APP_CONFIG.google.scopes
   };
-}
-
-export function saveSessionGoogleConfig({ clientId, apiKey, appId }) {
-  if (clientId != null) {
-    const clean = clientId.trim();
-    if (clean) sessionStorage.setItem(SESSION_KEY_CLIENT, clean);
-    else sessionStorage.removeItem(SESSION_KEY_CLIENT);
-  }
-  if (apiKey != null) {
-    const clean = apiKey.trim();
-    if (clean) sessionStorage.setItem(SESSION_KEY_APIKEY, clean);
-    else sessionStorage.removeItem(SESSION_KEY_APIKEY);
-  }
-  if (appId != null) {
-    const clean = appId.trim();
-    if (clean) sessionStorage.setItem(SESSION_KEY_APPID, clean);
-    else sessionStorage.removeItem(SESSION_KEY_APPID);
-  }
 }
 
 export function parseDriveOpenState(search = window.location.search) {
@@ -73,7 +52,7 @@ function loadScriptOnce(src) {
     if (existing) {
       if (existing.dataset.loaded === 'true') return resolve();
       existing.addEventListener('load', () => resolve(), { once: true });
-      existing.addEventListener('error', () => reject(new Error(`Falha ao carregar ${src}`)), { once: true });
+      existing.addEventListener('error', () => reject(new Error(`Failed to load ${src}`)), { once: true });
       return;
     }
     const script = document.createElement('script');
@@ -84,7 +63,7 @@ function loadScriptOnce(src) {
       script.dataset.loaded = 'true';
       resolve();
     }, { once: true });
-    script.addEventListener('error', () => reject(new Error(`Falha ao carregar ${src}`)), { once: true });
+    script.addEventListener('error', () => reject(new Error(`Failed to load ${src}`)), { once: true });
     document.head.appendChild(script);
   });
 }
@@ -93,7 +72,7 @@ async function ensureGis() {
   if (gisLoaded && window.google?.accounts?.oauth2) return;
   await loadScriptOnce('https://accounts.google.com/gsi/client');
   if (!window.google?.accounts?.oauth2) {
-    throw new Error('Google Identity Services não ficou disponível no navegador.');
+    throw new Error(t('errGisLoad'));
   }
   gisLoaded = true;
 }
@@ -102,10 +81,10 @@ async function ensurePickerApi() {
   if (gapiLoaded && window.google?.picker) return;
   await loadScriptOnce('https://apis.google.com/js/api.js');
   await new Promise((resolve, reject) => {
-    if (!window.gapi) return reject(new Error('Google API loader indisponível.'));
+    if (!window.gapi) return reject(new Error(t('errGapiLoad')));
     window.gapi.load('picker', {
       callback: resolve,
-      onerror: () => reject(new Error('Falha ao inicializar Google Picker.'))
+      onerror: () => reject(new Error(t('errPickerInit')))
     });
   });
   gapiLoaded = true;
@@ -133,7 +112,7 @@ export async function requestDriveAccessToken({ prompt = '' } = {}) {
           return;
         }
         if (!resp?.access_token) {
-          reject(new Error('Não foi possível obter o token de acesso do Google Drive.'));
+          reject(new Error(t('errTokenMissing')));
           return;
         }
         accessToken = resp.access_token;
@@ -142,7 +121,7 @@ export async function requestDriveAccessToken({ prompt = '' } = {}) {
         resolve(accessToken);
       },
       error_callback: (err) => {
-        reject(new Error(err?.message || 'Autorização do Google Drive cancelada ou bloqueada pelo popup.'));
+        reject(new Error(err?.message || t('errPopupBlocked')));
       }
     });
 
@@ -162,16 +141,16 @@ export async function fetchDriveFitFile(fileId, resourceKey = null) {
   if (!metaRes.ok) {
     if (metaRes.status === 401) {
       accessToken = null;
-      throw new Error('Sessão do Google Drive expirou. Tente abrir novamente.');
+      throw new Error(t('errSessionExpired'));
     }
-    throw new Error(`Erro ao ler metadados no Google Drive (HTTP ${metaRes.status}).`);
+    throw new Error(t('errDriveMeta', { status: metaRes.status }));
   }
   const meta = await metaRes.json();
 
   const mediaUrl = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`;
   const mediaRes = await fetch(mediaUrl, { headers });
   if (!mediaRes.ok) {
-    throw new Error(`Erro ao baixar "${meta.name || fileId}" do Google Drive (HTTP ${mediaRes.status}).`);
+    throw new Error(t('errDriveDownload', { name: meta.name || fileId, status: mediaRes.status }));
   }
   const buffer = await mediaRes.arrayBuffer();
 
@@ -207,7 +186,7 @@ export async function openGoogleDrivePicker() {
         .setSelectFolderEnabled(false);
 
       const builder = new window.google.picker.PickerBuilder()
-        .setTitle('Selecione arquivo(s) .fit no Google Drive')
+        .setTitle(t('pickerTitle'))
         .setOAuthToken(token)
         .setDeveloperKey(cfg.apiKey)
         .enableFeature(window.google.picker.Feature.MULTISELECT_ENABLED)

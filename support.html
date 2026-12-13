@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Suporte — Free FIT Viewer</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/app-icon-32x32.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body data-title-pt="Suporte — Free FIT Viewer" data-title-en="Support — Free FIT Viewer">
+  <a class="skip-link" href="#mainContent" data-i18n="skipToContent">Pular para o conteúdo principal</a>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="./">
+        <img class="brand-icon-img" src="./assets/icons/app-icon-128x128.png" width="38" height="38" alt="Free FIT Viewer" />
+        <span class="brand-title">Free FIT Viewer</span>
+      </a>
+      <div class="topbar-actions">
+        <div class="lang-switch" role="group" data-i18n-aria="langSwitchLabel" aria-label="Selecionar idioma">
+          <button type="button" class="lang-btn active" data-lang-btn="pt-BR" aria-pressed="true">PT</button>
+          <button type="button" class="lang-btn" data-lang-btn="en" aria-pressed="false">EN</button>
+        </div>
+        <button type="button" class="btn btn-sm" id="themeToggle">☾ Escuro</button>
+        <a class="btn btn-sm" href="./" data-i18n="backToApp">← Voltar ao aplicativo</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="mainContent" class="container">
+    <article class="legal-card" data-lang-block="pt-BR">
+      <h1>Suporte e Ajuda</h1>
+      <p class="muted-note">Free FIT Viewer · Projeto open-source (licença MIT)</p>
+
+      <h2>Como abrir arquivos .fit pelo Google Drive</h2>
+      <ol>
+        <li>No Google Drive Web, clique com o botão direito em qualquer arquivo <code>.fit</code> e escolha <strong>Abrir com → Free FIT Viewer</strong>.</li>
+        <li>Ou abra <a href="./">luthiano.com/free-fit-viewer</a> e clique em <strong>Abrir do Google Drive</strong> para selecionar arquivos pelo seletor nativo.</li>
+        <li>Se o navegador bloquear o pop-up de autorização, clique no botão <strong>Autorizar e abrir do Google Drive</strong> exibido na página.</li>
+      </ol>
+
+      <h2>Relatar bugs ou sugerir melhorias</h2>
+      <p>
+        Abra uma issue no repositório público do projeto no GitHub:
+        <a href="https://github.com/luthiano/free-fit-viewer/issues" target="_blank" rel="noopener">github.com/luthiano/free-fit-viewer/issues</a>.
+      </p>
+      <p class="muted-note">
+        Dica de privacidade: nunca anexe arquivos <code>.fit</code> com coordenadas GPS da sua residência em issues públicas.
+      </p>
+    </article>
+
+    <article class="legal-card" data-lang-block="en" hidden>
+      <h1>Support &amp; Help</h1>
+      <p class="muted-note">Free FIT Viewer · Open-source project (MIT License)</p>
+
+      <h2>How to open .fit files from Google Drive</h2>
+      <ol>
+        <li>In Google Drive on the web, right-click any <code>.fit</code> file and choose <strong>Open with → Free FIT Viewer</strong>.</li>
+        <li>Or visit <a href="./">luthiano.com/free-fit-viewer</a> and click <strong>Open from Google Drive</strong> to select files via Google Picker.</li>
+        <li>If your browser blocks the OAuth pop-up, click the <strong>Authorize and open from Google Drive</strong> button shown on the page.</li>
+      </ol>
+
+      <h2>Report a bug or request a feature</h2>
+      <p>
+        Please open an issue on our public GitHub repository:
+        <a href="https://github.com/luthiano/free-fit-viewer/issues" target="_blank" rel="noopener">github.com/luthiano/free-fit-viewer/issues</a>.
+      </p>
+      <p class="muted-note">
+        Privacy tip: never attach personal <code>.fit</code> files containing your home GPS coordinates to public issues.
+      </p>
+    </article>
+  </main>
+
+  <!-- VLibras Accessibility Widget (Gov.br) -->
+  <div vw class="enabled">
+    <div vw-access-button class="active"></div>
+    <div vw-plugin-wrapper>
+      <div class="vw-plugin-top-wrapper"></div>
+    </div>
+  </div>
+  <script src="https://vlibras.gov.br/app/vlibras-plugin.js" defer></script>
+  <script>
+    window.addEventListener('load', function () {
+      if (window.VLibras && typeof window.VLibras.Widget === 'function') {
+        new window.VLibras.Widget('https://vlibras.gov.br/app');
+      }
+    });
+  </script>
+
+  <script type="module">
+    import { initSimplePage } from './js/i18n.js';
+    document.addEventListener('DOMContentLoaded', initSimplePage);
+  </script>
+</body>
+</html>

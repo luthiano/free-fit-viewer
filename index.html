@@ -4,50 +4,69 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Free FIT Viewer — Visualizador gratuito de arquivos .fit no navegador e Google Drive</title>
-  <meta name="description" content="Visualize arquivos .fit (Amazfit/Zepp, Garmin, Coros, Polar, Suunto) direto no navegador ou pelo Google Drive, 100% client-side e open-source." />
+  <meta name="description" content="Visualize arquivos .fit (Amazfit/Zepp, Garmin, Coros, Polar, Suunto) direto no navegador ou pelo Google Drive, 100% local, open-source e compatível com LGPD, GDPR e CPRA." />
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/app-icon-32x32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="./assets/icons/app-icon-16x16.png" />
   <link rel="apple-touch-icon" sizes="256x256" href="./assets/icons/app-icon-256x256.png" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
-<body>
+<body data-title-key="pageTitle" data-desc-key="pageDescription">
+  <a class="skip-link" href="#mainContent" data-i18n="skipToContent">Pular para o conteúdo principal</a>
+
   <header class="topbar">
     <div class="container topbar-inner">
       <a class="brand" href="./">
         <img class="brand-icon-img" src="./assets/icons/app-icon-128x128.png" width="38" height="38" alt="Free FIT Viewer" />
         <span>
           <span class="brand-title">Free FIT Viewer</span>
-          <span class="brand-sub">por luthiano.com · Open-source (MIT)</span>
+          <span class="brand-sub" data-i18n="brandSub">por luthiano.com · Código aberto (MIT)</span>
         </span>
       </a>
 
       <div class="topbar-actions">
         <a class="btn btn-sm btn-ghost" href="https://luthiano.com" rel="noopener">← luthiano.com</a>
-        <button type="button" class="btn btn-sm" id="btnDriveSettings" title="Configurar Google Drive (modo Testing)">⚙ Drive</button>
+        <div class="lang-switch" role="group" data-i18n-aria="langSwitchLabel" aria-label="Selecionar idioma">
+          <button type="button" class="lang-btn active" data-lang-btn="pt-BR" aria-pressed="true">PT</button>
+          <button type="button" class="lang-btn" data-lang-btn="en" aria-pressed="false">EN</button>
+        </div>
         <button type="button" class="btn btn-sm" id="themeToggle">☾ Escuro</button>
       </div>
     </div>
   </header>
 
-  <main class="container">
-    <section class="dropzone" id="dropZone" aria-label="Área para carregar arquivos .fit">
-      <h1>Visualize arquivos .fit em segundos</h1>
-      <p>
+  <main id="mainContent" class="container">
+    <section class="dropzone" id="dropZone" aria-labelledby="dropTitle">
+      <h1 id="dropTitle" data-i18n="dropTitle">Visualize arquivos .fit em segundos</h1>
+      <p data-i18n-html="dropLead">
         Arraste um ou mais arquivos <strong>.fit</strong> (Amazfit/Zepp, Garmin, Coros, Polar, Suunto) ou abra direto do seu
         <strong>Google Drive</strong>. Tudo roda localmente no seu navegador: nenhum dado sai do seu dispositivo.
       </p>
 
       <div class="drop-actions">
-        <button type="button" class="btn btn-primary" id="btnLocalFile">Escolher arquivo .fit</button>
-        <button type="button" class="btn" id="btnDrive">Abrir do Google Drive</button>
-        <button type="button" class="btn btn-ghost" id="btnDemo">Testar com .fit de exemplo</button>
+        <button type="button" class="btn btn-primary" id="btnLocalFile" data-i18n="btnLocalFile">Escolher arquivo .fit</button>
+        <button type="button" class="btn" id="btnDrive" data-i18n="btnDrive">Abrir do Google Drive</button>
+        <button type="button" class="btn btn-ghost" id="btnDemo" data-i18n="btnDemo">Testar com .fit de exemplo</button>
       </div>
 
       <input type="file" id="fileInput" accept=".fit,.FIT,application/octet-stream" multiple hidden />
 
       <div class="privacy-bar">
-        <span class="dot-live"></span>
-        <span>100% client-side · Zero upload para servidor · Escopo mínimo Google Drive (<code>drive.file</code>)</span>
+        <span class="dot-live" aria-hidden="true"></span>
+        <span data-i18n-html="privacyPill">100% local no navegador · Zero upload para servidor · Escopo mínimo Google Drive (<code>drive.file</code>)</span>
+      </div>
+
+      <div class="lgpd-callout" role="note">
+        <div class="lgpd-main">
+          <svg class="lgpd-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+          <div>
+            <strong class="lgpd-title" data-i18n="lgpdBadgeTitle">Compatível com LGPD, GDPR e CPRA</strong>
+            <span class="lgpd-desc" data-i18n="lgpdBadgeDesc">Nenhum dado pessoal, coordenada GPS ou métrica de saúde é coletado, vendido, armazenado ou enviado a servidores.</span>
+          </div>
+        </div>
+        <a class="lgpd-link" href="./privacy.html" data-i18n="lgpdReadPolicy">Ver Política de Privacidade</a>
       </div>
     </section>
 
@@ -55,7 +74,7 @@
 
     <div id="drivePendingBar" class="drive-pending-bar" hidden>
       <span id="drivePendingText">Arquivo recebido do Google Drive. Clique para autorizar e abrir localmente no navegador.</span>
-      <button type="button" class="btn btn-sm btn-primary" id="btnDriveAuthorizeOpen">Autorizar e abrir do Google Drive</button>
+      <button type="button" class="btn btn-sm btn-primary" id="btnDriveAuthorizeOpen" data-i18n="btnDriveAuthorize">Autorizar e abrir do Google Drive</button>
     </div>
 
     <section id="dashboard" class="dashboard" hidden>
@@ -69,8 +88,8 @@
         <div class="badge-row">
           <span class="badge" id="actSourceBadge">Local</span>
           <span class="badge badge-ok" id="crcBadge">FIT CRC OK</span>
-          <button type="button" class="btn btn-sm" id="btnExportJson">Exportar JSON</button>
-          <button type="button" class="btn btn-sm" id="btnExportCsv">Exportar CSV</button>
+          <button type="button" class="btn btn-sm" id="btnExportJson" data-i18n="btnExportJson">Exportar JSON</button>
+          <button type="button" class="btn btn-sm" id="btnExportCsv" data-i18n="btnExportCsv">Exportar CSV</button>
         </div>
       </div>
 
@@ -79,12 +98,12 @@
       <div class="grid-2">
         <article class="card">
           <div class="card-head">
-            <h3 class="card-title">Telemetria ao longo do treino</h3>
+            <h3 class="card-title" data-i18n="cardTelemetry">Telemetria ao longo do treino</h3>
             <div class="seg-group" role="tablist" aria-label="Métrica do gráfico">
-              <button type="button" class="seg-btn active" data-metric="hr">FC</button>
-              <button type="button" class="seg-btn" data-metric="pace">Ritmo</button>
-              <button type="button" class="seg-btn" data-metric="altitude">Elevação</button>
-              <button type="button" class="seg-btn" data-metric="cadence">Cadência</button>
+              <button type="button" class="seg-btn active" data-metric="hr" data-i18n="metricHrShort">FC</button>
+              <button type="button" class="seg-btn" data-metric="pace" data-i18n="metricPaceShort">Ritmo</button>
+              <button type="button" class="seg-btn" data-metric="altitude" data-i18n="metricAltitudeShort">Elevação</button>
+              <button type="button" class="seg-btn" data-metric="cadence" data-i18n="metricCadenceShort">Cadência</button>
             </div>
           </div>
           <svg id="chartSvg" class="chart-svg" viewBox="0 0 680 210" role="img" aria-label="Gráfico de telemetria"></svg>
@@ -93,23 +112,23 @@
 
         <article class="card">
           <div class="card-head">
-            <h3 class="card-title">Silhueta do trajeto</h3>
+            <h3 class="card-title" data-i18n="cardRoute">Silhueta do trajeto</h3>
             <label class="inline-check">
               <input type="checkbox" id="privacyTrimToggle" checked />
-              <span>Recortar início/fim (privacidade)</span>
+              <span data-i18n="privacyTrimLabel">Recortar início/fim (privacidade)</span>
             </label>
           </div>
           <svg id="routeSvg" class="route-svg" viewBox="0 0 320 220" role="img" aria-label="Silhueta normalizada do percurso"></svg>
-          <p class="chart-readout">Desenho vetorial sem mapa de ruas: preserva a forma sem expor endereços.</p>
+          <p class="chart-readout" data-i18n="routeHint">Desenho vetorial sem mapa de ruas: preserva a forma sem expor endereços.</p>
         </article>
       </div>
 
       <div class="grid-2-eq">
         <article class="card">
           <div class="card-head">
-            <h3 class="card-title">Zonas de Frequência Cardíaca</h3>
+            <h3 class="card-title" data-i18n="cardZones">Zonas de Frequência Cardíaca</h3>
             <label class="zone-controls">
-              <span>FC máx:</span>
+              <span data-i18n="maxHrLabel">FC máx:</span>
               <input type="number" id="maxHrInput" min="130" max="230" value="185" />
               <span>bpm</span>
             </label>
@@ -119,19 +138,19 @@
 
         <article class="card">
           <div class="card-head">
-            <h3 class="card-title">Parciais (Laps / Splits)</h3>
+            <h3 class="card-title" data-i18n="cardLaps">Parciais (Laps / Splits)</h3>
             <span class="badge" id="lapsSourceBadge">Parciais</span>
           </div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Parcial</th>
-                  <th>Distância</th>
-                  <th>Tempo</th>
-                  <th>Ritmo</th>
-                  <th>FC média</th>
-                  <th>Cadência</th>
+                  <th data-i18n="colSplit">Parcial</th>
+                  <th data-i18n="colDistance">Distância</th>
+                  <th data-i18n="colTime">Tempo</th>
+                  <th id="colPaceHeader" data-i18n="colPace">Ritmo</th>
+                  <th data-i18n="colAvgHr">FC média</th>
+                  <th data-i18n="colCadence">Cadência</th>
                 </tr>
               </thead>
               <tbody id="lapsBody"></tbody>
@@ -142,7 +161,7 @@
 
       <article class="card">
         <details class="inspector">
-          <summary>Inspecionar metadados binários .FIT (modo técnico)</summary>
+          <summary data-i18n="inspectorSummary">Inspecionar metadados binários .FIT (modo técnico)</summary>
           <pre id="inspectorPre"></pre>
         </details>
       </article>
@@ -151,40 +170,31 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>Free FIT Viewer · Projeto independente open-source (licença MIT), sem vínculo institucional com o TRE-CE.</span>
-      <nav class="footer-links" aria-label="Links legais e código-fonte">
-        <a href="./privacy.html">Política de Privacidade</a>
-        <a href="./terms.html">Termos de Uso</a>
-        <a href="https://github.com/luthiano/free-fit-viewer" target="_blank" rel="noopener">GitHub</a>
+      <span data-i18n="footerNote">Free FIT Viewer · Projeto independente de código aberto (licença MIT), sem vínculo institucional com o TRE-CE.</span>
+      <nav class="footer-links" aria-label="Links legais e suporte">
+        <a href="./privacy.html" data-i18n="footerPrivacy">Privacidade (LGPD · GDPR · CPRA)</a>
+        <a href="./terms.html" data-i18n="footerTerms">Termos de Uso</a>
+        <a href="./support.html" data-i18n="footerSupport">Suporte</a>
+        <a href="https://github.com/luthiano/free-fit-viewer" target="_blank" rel="noopener" data-i18n="footerGitHub">GitHub</a>
       </nav>
     </div>
   </footer>
 
-  <!-- Google Drive Testing Config Modal -->
-  <div class="modal-backdrop" id="driveModal" hidden role="dialog" aria-modal="true" aria-labelledby="driveModalTitle">
-    <div class="modal-card">
-      <h3 id="driveModalTitle">Integração Google Drive (Modo Testing)</h3>
-      <p class="muted-note" id="cfgHint"></p>
-      <form id="driveConfigForm">
-        <div class="form-field">
-          <label for="cfgClientId">Google OAuth Client ID (obrigatório para Drive)</label>
-          <input type="text" id="cfgClientId" placeholder="1234567890-xxxx.apps.googleusercontent.com" autocomplete="off" />
-        </div>
-        <div class="form-field">
-          <label for="cfgApiKey">Google API Key (opcional: habilita seletor Google Picker)</label>
-          <input type="text" id="cfgApiKey" placeholder="AIzaSy..." autocomplete="off" />
-        </div>
-        <div class="form-field">
-          <label for="cfgAppId">Google Cloud Project Number (opcional)</label>
-          <input type="text" id="cfgAppId" placeholder="123456789012" autocomplete="off" />
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn btn-sm" id="btnCloseModal">Cancelar</button>
-          <button type="submit" class="btn btn-sm btn-primary">Salvar na sessão</button>
-        </div>
-      </form>
+  <!-- VLibras Accessibility Widget (Gov.br) -->
+  <div vw class="enabled">
+    <div vw-access-button class="active"></div>
+    <div vw-plugin-wrapper>
+      <div class="vw-plugin-top-wrapper"></div>
     </div>
   </div>
+  <script src="https://vlibras.gov.br/app/vlibras-plugin.js" defer></script>
+  <script>
+    window.addEventListener('load', function () {
+      if (window.VLibras && typeof window.VLibras.Widget === 'function') {
+        new window.VLibras.Widget('https://vlibras.gov.br/app');
+      }
+    });
+  </script>
 
   <script type="module" src="./js/app.js"></script>
 </body>
