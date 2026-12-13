@@ -1,0 +1,10 @@
+# Never commit personal workout files
+*.fit
+*.FIT
+
+# Local icon preview sheet (not needed in public Pages)
+assets/icons/preview-icons-sheet.png
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

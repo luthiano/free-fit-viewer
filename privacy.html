@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Política de Privacidade (Privacy Policy) — Free FIT Viewer</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/app-icon-32x32.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="./">
+        <span class="brand-title">Free FIT Viewer</span>
+      </a>
+      <a class="btn btn-sm" href="./">← Voltar ao aplicativo</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <article class="legal-card">
+      <h1>Política de Privacidade / Privacy Policy</h1>
+      <p class="muted-note">Última atualização / Last updated: 2026-12-13</p>
+
+      <h2>1. Processamento 100% local (sem servidor)</h2>
+      <p>
+        O <strong>Free FIT Viewer</strong> é um aplicativo web estático de código aberto (licença MIT) hospedado em GitHub Pages
+        (<code>luthiano.com/free-fit-viewer</code>). Todos os arquivos <code>.fit</code> abertos localmente ou a partir do Google Drive
+        são lidos e decodificados <strong>exclusivamente na memória do navegador do usuário</strong>. Nenhum arquivo de treino,
+        coordenada GPS, dado biométrico ou metadado pessoal é enviado, armazenado ou compartilhado com servidores do desenvolvedor ou terceiros.
+      </p>
+
+      <h2>2. Uso de dados do Google Drive (Google API Services User Data Policy)</h2>
+      <p>
+        Quando o usuário opta por abrir um arquivo a partir do Google Drive, o aplicativo solicita exclusivamente os escopos mínimos
+        <code>https://www.googleapis.com/auth/drive.file</code> e <code>https://www.googleapis.com/auth/drive.install</code>.
+        Isso garante acesso estritamente limitado aos arquivos <code>.fit</code> selecionados explicitamente pelo usuário via menu
+        "Abrir com" ou Google Picker.
+      </p>
+      <ul>
+        <li>Os tokens OAuth permanecem apenas em memória temporária no navegador durante a sessão ativa.</li>
+        <li>O aplicativo não lê outros arquivos do Google Drive, não altera nem exclui arquivos e não realiza sincronização em segundo plano.</li>
+        <li>Nenhum dado obtido pelas APIs do Google é utilizado para publicidade, revenda ou treinamento de modelos de IA.</li>
+      </ul>
+      <p>
+        <em>English Summary (Google API Services User Data Policy Compliance):</em> Free FIT Viewer's use and transfer of information
+        received from Google APIs strictly adheres to the
+        <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>,
+        including the Limited Use requirements. All <code>.fit</code> files are fetched directly by the user's browser and processed 100% client-side.
+        Zero user data is transmitted to or stored on any external backend server.
+      </p>
+
+      <h2>3. Armazenamento local e telemetria</h2>
+      <p>
+        O aplicativo não usa cookies de rastreamento nem ferramentas de analytics de terceiros. Apenas a preferência de tema claro/escuro
+        pode ser salva em <code>localStorage</code> do próprio navegador.
+      </p>
+
+      <h2>4. Código aberto e contato</h2>
+      <p>
+        O código-fonte completo é público para auditoria no GitHub (<code>github.com/luthiano/free-fit-viewer</code>).
+        Projeto pessoal independente de Luthiano Vasconcelos, sem vínculo institucional com o TRE-CE.
+      </p>
+    </article>
+  </main>
+</body>
+</html>

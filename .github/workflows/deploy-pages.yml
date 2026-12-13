@@ -1,0 +1,70 @@
+name: Deploy Free FIT Viewer to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare static site bundle
+        env:
+          GOOGLE_PICKER_API_KEY: ${{ secrets.GOOGLE_PICKER_API_KEY }}
+        run: |
+          mkdir -p _site
+          cp index.html privacy.html terms.html styles.css LICENSE .nojekyll _site/
+          cp -r assets js _site/
+          python3 - <<'PY'
+          import json, os, pathlib, re
+
+          api_key = (os.environ.get("GOOGLE_PICKER_API_KEY") or "").strip()
+          cfg_path = pathlib.Path("_site/js/config.js")
+          content = cfg_path.read_text(encoding="utf-8")
+
+          if api_key:
+              updated, count = re.subn(
+                  r"apiKey:\s*'[^']*'",
+                  lambda _: f"apiKey: {json.dumps(api_key)}",
+                  content,
+                  count=1,
+              )
+              if count != 1:
+                  raise SystemExit("Failed to inject GOOGLE_PICKER_API_KEY into _site/js/config.js")
+              cfg_path.write_text(updated, encoding="utf-8")
+              print("Injected GOOGLE_PICKER_API_KEY into build artifact (not stored in Git).")
+          else:
+              print("GOOGLE_PICKER_API_KEY secret is not set; deploying with Drive 'Open with' mode only.")
+          PY
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
