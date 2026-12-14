@@ -50,6 +50,35 @@ jobs:
               print("GOOGLE_PICKER_API_KEY secret is not set; deploying with Drive 'Open with' mode only.")
           PY
 
+      - name: Verify build bundle integrity
+        run: |
+          python3 - <<'PY'
+          import pathlib
+
+          required = [
+              "index.html",
+              "styles.css",
+              "privacy.html",
+              "terms.html",
+              "support.html",
+              "js/app.js",
+              "js/fit-parser.js",
+              "js/charts.js",
+              "js/config.js",
+              "js/drive-integration.js",
+              "js/i18n.js",
+              "js/sample-fit.js",
+          ]
+          missing_or_empty = []
+          for rel in required:
+              p = pathlib.Path("_site") / rel
+              if not p.is_file() or p.stat().st_size == 0:
+                  missing_or_empty.append(rel)
+          if missing_or_empty:
+              raise SystemExit(f"Build bundle check failed (missing or 0 bytes): {', '.join(missing_or_empty)}")
+          print(f"Verified {len(required)} required files in _site/ (all non-empty).")
+          PY
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
@@ -68,3 +97,77 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Verify deployed site integrity
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          python3 - <<'PY'
+          import os, time, urllib.error, urllib.request
+
+          base_url = (os.environ.get("PAGE_URL") or "https://luthiano.com/free-fit-viewer/").rstrip("/")
+          run_id = os.environ.get("RUN_ID", "verify")
+          checks = [
+              ("", "Free FIT Viewer"),
+              ("styles.css", None),
+              ("privacy.html", None),
+              ("terms.html", None),
+              ("support.html", None),
+              ("js/app.js", None),
+              ("js/fit-parser.js", None),
+              ("js/charts.js", None),
+              ("js/config.js", None),
+              ("js/drive-integration.js", None),
+              ("js/i18n.js", None),
+              ("js/sample-fit.js", None),
+          ]
+
+          max_attempts = 12
+          delay_seconds = 5
+          last_errors = []
+
+          for attempt in range(1, max_attempts + 1):
+              last_errors = []
+              sizes = {}
+              for rel, marker in checks:
+                  path = f"/{rel}" if rel else "/"
+                  url = f"{base_url}{path}?_verify={run_id}-{attempt}"
+                  req = urllib.request.Request(
+                      url,
+                      headers={
+                          "User-Agent": "free-fit-viewer-post-deploy-check/1.0",
+                          "Cache-Control": "no-cache",
+                      },
+                  )
+                  try:
+                      with urllib.request.urlopen(req, timeout=20) as resp:
+                          status = resp.status
+                          body = resp.read()
+                  except urllib.error.URLError as exc:
+                      last_errors.append(f"{path}: request error ({exc})")
+                      continue
+
+                  if status != 200:
+                      last_errors.append(f"{path}: HTTP {status}")
+                  elif len(body) == 0:
+                      last_errors.append(f"{path}: 0 bytes")
+                  elif marker and marker not in body.decode("utf-8", errors="replace"):
+                      last_errors.append(f"{path}: missing expected marker '{marker}'")
+                  else:
+                      sizes[path] = len(body)
+
+              if not last_errors:
+                  print(f"Post-deploy verification passed on attempt {attempt}/{max_attempts} for {base_url}:")
+                  for path, size in sizes.items():
+                      print(f"  OK {path} ({size} bytes)")
+                  raise SystemExit(0)
+
+              print(f"Attempt {attempt}/{max_attempts} incomplete: {'; '.join(last_errors)}")
+              if attempt < max_attempts:
+                  time.sleep(delay_seconds)
+
+          raise SystemExit(
+              f"Post-deploy verification failed after {max_attempts} attempts: {'; '.join(last_errors)}"
+          )
+          PY
