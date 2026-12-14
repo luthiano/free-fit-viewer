@@ -3,6 +3,12 @@
  * License: MIT
  * Zero external dependencies. Supports FIT Protocol 1.0 & 2.0, little/big-endian,
  * chained FIT files, compressed timestamp headers, developer data fields, and CRC-16 check.
+ *
+ * Intellectual Property Notice:
+ * The .FIT (Flexible and Interoperable Data Transfer) format and protocol is a proprietary
+ * technology owned by Garmin International, Inc. (Garmin Ltd. or its subsidiaries).
+ * This module is an independent, clean-room read-only parser and is not affiliated with,
+ * sponsored by, or endorsed by Garmin International, Inc. or any listed manufacturer.
  */
 
 const FIT_EPOCH_MS = Date.UTC(1989, 11, 31, 0, 0, 0);
@@ -27,6 +33,11 @@ export function computeFitCrc(bytes, start = 0, end = bytes.length) {
   return crc & 0xffff;
 }
 
+// Standard numeric manufacturer IDs decoded from .fit headers.
+// All company and brand names listed below are trademarks or registered trademarks
+// of their respective owners (e.g., Garmin® / Garmin Ltd., Amazfit® & Zepp® / Zepp Health
+// Corporation, COROS® / COROS Wearables, Inc., Polar® / Polar Electro Oy, Suunto® / Suunto Oy)
+// and are used strictly in a factual, nominative manner to identify the source device.
 const MANUFACTURERS = {
   1: 'Garmin',
   2: 'Garmin FR405',
@@ -52,7 +63,7 @@ const MANUFACTURERS = {
   267: 'Bryton',
   281: 'TrainerRoad',
   289: 'Hammerhead',
-  294: 'Coros',
+  294: 'COROS',
   297: 'Amazfit / Zepp',
   302: 'iGPSPORT',
   307: 'Huami / Zepp',

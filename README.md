@@ -1,10 +1,10 @@
 # Free FIT Viewer
 
-Visualizador gratuito, open-source (MIT) e 100% client-side para arquivos `.fit` (*Flexible and Interoperable Data Transfer*), com suporte a arrastar-e-soltar local e integração nativa ao menu **"Abrir com"** do **Google Drive™**.
+Visualizador gratuito, open-source (MIT) e 100% client-side para arquivos `.fit` (*Flexible and Interoperable Data Transfer*, tecnologia proprietária da Garmin International, Inc.) gerados por dispositivos como Amazfit®/Zepp®, Garmin®, COROS®, Polar® e Suunto®, com suporte a arrastar-e-soltar local e integração nativa ao menu **"Abrir com"** do **Google Drive™**.
 
 URL de publicação: `https://luthiano.com/free-fit-viewer/`
 
-> **Aviso de independência:** projeto pessoal independente de Luthiano Vasconcelos, sem vínculo institucional com o TRE-CE e sem afiliação oficial com Garmin, ANT+, Amazfit/Zepp ou Google. Google Drive™ é uma marca comercial da Google LLC.
+> **Aviso de independência e propriedade intelectual:** projeto pessoal independente de Luthiano Vasconcelos, sem vínculo institucional com o TRE-CE e sem afiliação, patrocínio ou endosso de Garmin International, Inc., Zepp Health Corporation, COROS Wearables, Inc., Polar Electro Oy, Suunto Oy ou Google LLC. O formato `.FIT` (*Flexible and Interoperable Data Transfer*) é tecnologia proprietária pertencente à Garmin International, Inc.
 
 ## Principais características
 - **100% client-side (zero backend):** o arquivo `.fit` é decodificado diretamente na memória do navegador; nenhum dado de treino ou coordenada GPS é enviado a servidores.
@@ -40,3 +40,15 @@ Abra `http://localhost:8080` no navegador.
    - **Secondary file extensions:** `fit`
    - Marque suporte a abrir múltiplos arquivos.
 5. Informe o `clientId` (e `appId`) em `js/config.js` e cadastre a chave da Google Picker API como *Actions Secret* `GOOGLE_PICKER_API_KEY` (injetada apenas no artefato de deploy via `.github/workflows/deploy-pages.yml`, mantendo o repositório público sem chaves expostas).
+
+## Propriedade Intelectual e Marcas Registradas
+
+- **Formato `.FIT` (*Flexible and Interoperable Data Transfer*):** tecnologia proprietária pertencente à **Garmin International, Inc.** (Garmin Ltd. ou suas subsidiárias). Este projeto implementa um parser independente em JavaScript apenas para leitura local e interoperabilidade com arquivos do próprio usuário, sem redistribuir código proprietário ou SDK oficial da Garmin®.
+- **Garmin®** e **ANT+®** são marcas registradas da **Garmin Ltd.** ou de suas subsidiárias (incluindo a **Garmin International, Inc.**).
+- **Amazfit®** e **Zepp®** são marcas registradas da **Zepp Health Corporation** e/ou de suas afiliadas (incluindo Anhui Huami Information Technology Co., Ltd.).
+- **COROS®** é marca registrada da **COROS Wearables, Inc.** (e Guangdong COROS Sports Technology Co., Ltd.).
+- **Polar®** é marca registrada da **Polar Electro Oy**.
+- **Suunto®** é marca registrada da **Suunto Oy**.
+- **Google Drive™** e **Google Workspace™** são marcas comerciais da **Google LLC**.
+
+Todas as marcas citadas pertencem exclusivamente aos seus respectivos proprietários e são utilizadas apenas de forma descritiva/nominativa para indicar compatibilidade técnica com arquivos `.fit`, sem qualquer afiliação ou endosso.

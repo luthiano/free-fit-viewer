@@ -105,9 +105,9 @@ const ZONE_NAMES_I18N = {
 const DICT = {
   'pt-BR': {
     pageTitle: 'Free FIT Viewer — Visualizador gratuito de arquivos .fit no navegador e Google Drive™',
-    pageDescription: 'Visualize arquivos .fit (Amazfit/Zepp, Garmin, Coros, Polar, Suunto) direto no navegador ou pelo Google Drive™, 100% local, open-source e compatível com LGPD, GDPR e CPRA.',
+    pageDescription: 'Visualize arquivos .fit (Amazfit®/Zepp®, Garmin®, COROS®, Polar®, Suunto®) direto no navegador ou pelo Google Drive™, 100% local, open-source e compatível com LGPD, GDPR e CPRA.',
     skipToContent: 'Pular para o conteúdo principal',
-    brandSub: 'por luthiano.com · Código aberto (MIT)',
+    brandSub: 'luthiano.com',
     backToApp: '← Voltar ao aplicativo',
     themeDark: '☾ Escuro',
     themeLight: '☀ Claro',
@@ -115,20 +115,20 @@ const DICT = {
     langSwitchLabel: 'Selecionar idioma',
 
     dropTitle: 'Visualize arquivos .fit em segundos',
-    dropLead: 'Arraste um ou mais arquivos <strong>.fit</strong> (Amazfit/Zepp, Garmin, Coros, Polar, Suunto) ou abra direto do seu <strong>Google Drive™</strong>. Tudo roda localmente no seu navegador: nenhum dado sai do seu dispositivo.',
+    dropLead: 'Arraste um ou mais arquivos <strong>.fit</strong> (Amazfit®/Zepp®, Garmin®, COROS®, Polar®, Suunto®) ou abra direto do seu <strong>Google Drive™</strong>. Tudo roda localmente no seu navegador: nenhum dado sai do seu dispositivo.',
     btnLocalFile: 'Escolher arquivo .fit',
     btnDrive: 'Abrir do Google Drive™',
     btnDemo: 'Testar com .fit de exemplo',
 
-    privacyPill: '100% local no navegador · Zero upload para servidor · Escopo mínimo Google Drive™ (<code>drive.file</code>)',
+    privacyPill: '100% local no navegador · Zero upload para servidor',
     lgpdBadgeTitle: 'Compatível com LGPD, GDPR e CPRA',
-    lgpdBadgeDesc: 'Nenhum dado pessoal, coordenada GPS ou métrica de saúde é coletado, vendido, armazenado ou enviado a servidores.',
+    lgpdBadgeDesc: 'Nenhum dado pessoal, coordenada GPS ou métrica de saúde é coletada, vendida, armazenada ou enviada a servidores.',
     lgpdReadPolicy: 'Ver Política de Privacidade',
 
     drivePendingDefault: '{count} arquivo(s) recebido(s) do Google Drive™. Clique para autorizar e abrir localmente no navegador.',
     drivePendingRetry: 'Não foi possível concluir a abertura automática (ex.: sessão expirada ou pop-up bloqueado). Clique ao lado para autorizar e abrir:',
     btnDriveAuthorize: 'Autorizar e abrir do Google Drive™',
-    btnDriveDisconnect: 'Desconectar Drive',
+    btnDriveDisconnect: 'Desconectar Google Drive™',
 
     statusLocalMultiLoaded: '{count} arquivos .fit carregados localmente no navegador.',
     statusLocalErrors: 'Alguns arquivos falharam: {errors}',
@@ -212,7 +212,7 @@ const DICT = {
     lapLabelAutoPartial: 'Parcial {n} ({dist} km)',
 
     inspectorSummary: 'Inspecionar metadados binários .FIT (modo técnico)',
-    inspectorOriginDrive: 'Google Drive™ (drive.file)',
+    inspectorOriginDrive: 'Google Drive™',
     inspectorOriginDemo: 'Binário .FIT sintético (Demo)',
     inspectorOriginLocal: 'Arquivo local',
     inspectorCrcOk: 'OK',
@@ -222,8 +222,9 @@ const DICT = {
     manufacturerUnknown: 'Fabricante #{code}',
     sportUnknown: 'Esporte #{code}',
 
-    footerNote: 'Free FIT Viewer · Projeto independente de código aberto (licença MIT), sem vínculo institucional com o TRE-CE. Google Drive™ é uma marca comercial da Google LLC.',
-    footerPrivacy: 'Privacidade (LGPD · GDPR · CPRA)',
+    footerNote: 'Free FIT Viewer · Projeto independente de código aberto',
+    footerTrademarks: 'O formato .FIT (Flexible and Interoperable Data Transfer) é tecnologia proprietária da Garmin International, Inc. Garmin® e ANT+® são marcas registradas da Garmin Ltd. ou de suas subsidiárias. Amazfit® e Zepp® são marcas registradas da Zepp Health Corporation. COROS® é marca registrada da COROS Wearables, Inc. Polar® é marca registrada da Polar Electro Oy. Suunto® é marca registrada da Suunto Oy. Google Drive™ e Google Workspace™ são marcas comerciais da Google LLC. Sem afiliação ou endosso.',
+    footerPrivacy: 'Privacidade',
     footerTerms: 'Termos de Uso',
     footerSupport: 'Suporte',
     footerGitHub: 'GitHub',
@@ -241,9 +242,9 @@ const DICT = {
 
   en: {
     pageTitle: 'Free FIT Viewer — Free client-side .fit file viewer for Browser and Google Drive™',
-    pageDescription: 'Open and analyze sports .fit files (Amazfit/Zepp, Garmin, Coros, Polar, Suunto) directly in your browser or Google Drive™. 100% client-side, open-source, and compliant with GDPR, CPRA, and LGPD.',
+    pageDescription: 'Open and analyze sports .fit files (Amazfit®/Zepp®, Garmin®, COROS®, Polar®, Suunto®) directly in your browser or Google Drive™. 100% client-side, open-source, and compliant with GDPR, CPRA, and LGPD.',
     skipToContent: 'Skip to main content',
-    brandSub: 'by luthiano.com · Open-source (MIT)',
+    brandSub: 'luthiano.com',
     backToApp: '← Back to app',
     themeDark: '☾ Dark',
     themeLight: '☀ Light',
@@ -251,12 +252,12 @@ const DICT = {
     langSwitchLabel: 'Select language',
 
     dropTitle: 'View .fit files in seconds',
-    dropLead: 'Drag and drop one or more <strong>.fit</strong> files (Amazfit/Zepp, Garmin, Coros, Polar, Suunto) or open them directly from <strong>Google Drive™</strong>. Everything runs locally in your browser: no data ever leaves your device.',
+    dropLead: 'Drag and drop one or more <strong>.fit</strong> files (Amazfit®/Zepp®, Garmin®, COROS®, Polar®, Suunto®) or open them directly from <strong>Google Drive™</strong>. Everything runs locally in your browser: no data ever leaves your device.',
     btnLocalFile: 'Choose .fit file',
     btnDrive: 'Open from Google Drive™',
     btnDemo: 'Try sample .fit workout',
 
-    privacyPill: '100% client-side · Zero server uploads · Minimal Google Drive™ scope (<code>drive.file</code>)',
+    privacyPill: '100% client-side · Zero server uploads',
     lgpdBadgeTitle: 'GDPR, CPRA & LGPD Compliant (Privacy by Design)',
     lgpdBadgeDesc: 'No personal data, GPS coordinates, or health metrics are collected, sold, shared, stored, or transmitted to any server.',
     lgpdReadPolicy: 'Read Privacy Policy',
@@ -264,7 +265,7 @@ const DICT = {
     drivePendingDefault: '{count} file(s) received from Google Drive™. Click to authorize and open locally in your browser.',
     drivePendingRetry: 'Automatic opening could not complete (for example, expired session or blocked pop-up). Click the button to authorize and open:',
     btnDriveAuthorize: 'Authorize and open from Google Drive™',
-    btnDriveDisconnect: 'Disconnect Drive',
+    btnDriveDisconnect: 'Disconnect Google Drive™',
 
     statusLocalMultiLoaded: '{count} .fit files loaded locally in your browser.',
     statusLocalErrors: 'Some files failed: {errors}',
@@ -348,7 +349,7 @@ const DICT = {
     lapLabelAutoPartial: 'Split {n} ({dist} km)',
 
     inspectorSummary: 'Inspect binary .FIT metadata (technical mode)',
-    inspectorOriginDrive: 'Google Drive™ (drive.file)',
+    inspectorOriginDrive: 'Google Drive™',
     inspectorOriginDemo: 'Synthetic binary .FIT (Demo)',
     inspectorOriginLocal: 'Local file',
     inspectorCrcOk: 'OK',
@@ -358,8 +359,9 @@ const DICT = {
     manufacturerUnknown: 'Manufacturer #{code}',
     sportUnknown: 'Sport #{code}',
 
-    footerNote: 'Free FIT Viewer · Independent open-source project (MIT License), not affiliated with TRE-CE. Google Drive™ is a trademark of Google LLC.',
-    footerPrivacy: 'Privacy Policy (GDPR · CPRA · LGPD)',
+    footerNote: 'Free FIT Viewer · Independent open-source project',
+    footerTrademarks: 'The .FIT (Flexible and Interoperable Data Transfer) format is a proprietary technology owned by Garmin International, Inc. Garmin® and ANT+® are registered trademarks of Garmin Ltd. or its subsidiaries. Amazfit® and Zepp® are registered trademarks of Zepp Health Corporation. COROS® is a registered trademark of COROS Wearables, Inc. Polar® is a registered trademark of Polar Electro Oy. Suunto® is a registered trademark of Suunto Oy. Google Drive™ and Google Workspace™ are trademarks of Google LLC. No affiliation or endorsement.',
+    footerPrivacy: 'Privacy Policy',
     footerTerms: 'Terms of Service',
     footerSupport: 'Support',
     footerGitHub: 'GitHub',

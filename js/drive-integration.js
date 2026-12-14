@@ -1,9 +1,11 @@
 /**
- * Google Drive UI Integration ("Open with") + Google Picker (100% client-side)
+ * Google Drive™ UI Integration ("Open with") + Google Picker (100% client-side)
  * Uses strictly non-sensitive scopes: drive.file + drive.install (no CASA audit).
  * External Google scripts are loaded lazily only when Drive integration is triggered.
  * Short-lived OAuth tokens (~1h) are shared across tabs via BroadcastChannel and
  * cached temporarily in localStorage (cleared automatically on expiry or Disconnect).
+ *
+ * Google Drive™ is a trademark of Google LLC.
  */
 import { APP_CONFIG } from './config.js';
 import { t } from './i18n.js';

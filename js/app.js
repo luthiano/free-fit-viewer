@@ -1,5 +1,8 @@
 /**
  * Free FIT Viewer - Main UI controller (100% client-side, bilingual pt-BR / en)
+ *
+ * Notice: .FIT (Flexible and Interoperable Data Transfer) is a proprietary format
+ * owned by Garmin International, Inc. Google Drive™ is a trademark of Google LLC.
  */
 import {
   parseFitArrayBuffer,

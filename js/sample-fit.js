@@ -1,6 +1,10 @@
 /**
  * Generates a valid synthetic binary .FIT file in memory for instant 1-click demo
- * and parser self-testing. Uses zero personal data (fictional park loop).
+ * and parser self-testing. Uses zero personal data (fictional park loop) and the
+ * neutral FIT Development manufacturer ID (255) so no third-party brand is misattributed.
+ *
+ * Notice: .FIT (Flexible and Interoperable Data Transfer) is a proprietary format
+ * owned by Garmin International, Inc.
  */
 import { computeFitCrc } from './fit-parser.js';
 
@@ -49,13 +53,13 @@ export function generateSampleFitBuffer() {
   // 1. file_id (global 0, local 0)
   writeDef(data, 0, 0, [
     [0, 1, 0x00], // type = 4 (activity)
-    [1, 2, 0x84], // manufacturer = 297 (Amazfit / Zepp)
+    [1, 2, 0x84], // manufacturer = 255 (Development — neutral synthetic demo)
     [4, 4, 0x86], // time_created
     [8, 16, 0x07] // product_name
   ]);
   data.u8(0);
   data.u8(4);
-  data.u16(297);
+  data.u16(255);
   data.u32(startUnix);
   data.str('Demo Watch FIT', 16);
 
