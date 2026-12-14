@@ -35,6 +35,13 @@
   </header>
 
   <main id="mainContent" class="container">
+    <div id="drivePendingBar" class="drive-pending-bar" role="region" aria-live="polite" hidden>
+      <span id="drivePendingText">Arquivo recebido do Google Drive. Clique para autorizar e abrir localmente no navegador.</span>
+      <button type="button" class="btn btn-sm btn-primary" id="btnDriveAuthorizeOpen" data-i18n="btnDriveAuthorize">Autorizar e abrir do Google Drive</button>
+    </div>
+
+    <div id="statusBanner" class="status-banner" role="status" aria-live="polite" hidden></div>
+
     <section class="dropzone" id="dropZone" aria-labelledby="dropTitle">
       <h1 id="dropTitle" data-i18n="dropTitle">Visualize arquivos .fit em segundos</h1>
       <p data-i18n-html="dropLead">
@@ -69,13 +76,6 @@
         <a class="lgpd-link" href="./privacy.html" data-i18n="lgpdReadPolicy">Ver Política de Privacidade</a>
       </div>
     </section>
-
-    <div id="statusBanner" class="status-banner" role="status" aria-live="polite" hidden></div>
-
-    <div id="drivePendingBar" class="drive-pending-bar" hidden>
-      <span id="drivePendingText">Arquivo recebido do Google Drive. Clique para autorizar e abrir localmente no navegador.</span>
-      <button type="button" class="btn btn-sm btn-primary" id="btnDriveAuthorizeOpen" data-i18n="btnDriveAuthorize">Autorizar e abrir do Google Drive</button>
-    </div>
 
     <section id="dashboard" class="dashboard" hidden>
       <div id="fileTabs" class="file-tabs" hidden></div>

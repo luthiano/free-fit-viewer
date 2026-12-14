@@ -12,6 +12,7 @@ import { renderRouteSvg, renderTelemetryChart } from './charts.js';
 import {
   getGoogleConfig,
   parseDriveOpenState,
+  preloadGoogleIdentity,
   requestDriveAccessToken,
   fetchDriveFitFile,
   openGoogleDrivePicker
@@ -152,9 +153,26 @@ function hideDrivePendingBar() {
   els.drivePendingBar.hidden = true;
 }
 
-async function loadDriveFilesFromState(driveState) {
+async function loadDriveFilesFromState(driveState, { prompt = '' } = {}) {
   if (!driveState || !driveState.ids.length) return;
   showStatus('statusDriveConnecting', 'info', { count: driveState.ids.length });
+
+  let token;
+  try {
+    // Request token first (synchronously inside click handler when GIS is preloaded)
+    token = await requestDriveAccessToken({
+      prompt,
+      loginHint: driveState.userId || null
+    });
+  } catch (err) {
+    if (err.message === 'GOOGLE_CLIENT_ID_MISSING') {
+      showStatus('statusDriveUnavailable', 'warn', {});
+      return;
+    }
+    showDrivePendingBar(driveState, true);
+    showStatus('statusDriveError', 'error', { errors: err.message });
+    return;
+  }
 
   let loaded = 0;
   const errors = [];
@@ -162,14 +180,13 @@ async function loadDriveFilesFromState(driveState) {
   for (const fileId of driveState.ids) {
     try {
       const resKey = driveState.resourceKeys?.[fileId] || null;
-      const result = await fetchDriveFitFile(fileId, resKey);
+      const result = await fetchDriveFitFile(fileId, resKey, {
+        token,
+        loginHint: driveState.userId || null
+      });
       addParsedActivity(result.buffer, result.name, 'google-drive');
       loaded++;
     } catch (err) {
-      if (err.message === 'GOOGLE_CLIENT_ID_MISSING') {
-        showStatus('statusDriveUnavailable', 'warn', {});
-        return;
-      }
       errors.push(err.message);
     }
   }
@@ -182,6 +199,7 @@ async function loadDriveFilesFromState(driveState) {
     state.pendingDriveRetry = false;
     hideDrivePendingBar();
     showStatus('statusDriveLoaded', 'success', { count: loaded });
+    els.dashboard.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }
 
@@ -542,10 +560,12 @@ function bindEvents() {
   });
 
   els.btnLocalFile.addEventListener('click', () => els.fileInput.click());
+  els.btnDrive.addEventListener('pointerenter', () => preloadGoogleIdentity(), { once: true });
+  els.btnDrive.addEventListener('focus', () => preloadGoogleIdentity(), { once: true });
   els.btnDrive.addEventListener('click', handleDriveButtonClick);
-  els.btnDriveAuthorizeOpen.addEventListener('click', async () => {
+  els.btnDriveAuthorizeOpen.addEventListener('click', () => {
     if (state.pendingDriveState) {
-      await loadDriveFilesFromState(state.pendingDriveState);
+      loadDriveFilesFromState(state.pendingDriveState);
     }
   });
 
@@ -649,6 +669,7 @@ function init() {
   const driveState = parseDriveOpenState();
   if (driveState) {
     showDrivePendingBar(driveState, false);
+    preloadGoogleIdentity();
   }
 }
 

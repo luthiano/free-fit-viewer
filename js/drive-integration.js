@@ -8,6 +8,7 @@ import { t } from './i18n.js';
 
 let accessToken = null;
 let tokenExpiryMs = 0;
+let tokenLoginHint = null;
 let gisLoaded = false;
 let gapiLoaded = false;
 
@@ -77,6 +78,10 @@ async function ensureGis() {
   gisLoaded = true;
 }
 
+export function preloadGoogleIdentity() {
+  return ensureGis().catch(() => {});
+}
+
 async function ensurePickerApi() {
   if (gapiLoaded && window.google?.picker) return;
   await loadScriptOnce('https://apis.google.com/js/api.js');
@@ -90,20 +95,9 @@ async function ensurePickerApi() {
   gapiLoaded = true;
 }
 
-export async function requestDriveAccessToken({ prompt = '' } = {}) {
-  const cfg = getGoogleConfig();
-  if (!cfg.clientId) {
-    throw new Error('GOOGLE_CLIENT_ID_MISSING');
-  }
-
-  if (accessToken && Date.now() < tokenExpiryMs - 60_000) {
-    return accessToken;
-  }
-
-  await ensureGis();
-
+function requestTokenWithLoadedGis(cfg, { prompt = '', loginHint = null } = {}) {
   return new Promise((resolve, reject) => {
-    const tokenClient = window.google.accounts.oauth2.initTokenClient({
+    const clientConfig = {
       client_id: cfg.clientId,
       scope: cfg.scopes,
       callback: (resp) => {
@@ -116,22 +110,67 @@ export async function requestDriveAccessToken({ prompt = '' } = {}) {
           return;
         }
         accessToken = resp.access_token;
+        tokenLoginHint = loginHint || null;
         const expiresIn = Number(resp.expires_in || 3500);
         tokenExpiryMs = Date.now() + expiresIn * 1000;
         resolve(accessToken);
       },
       error_callback: (err) => {
-        reject(new Error(err?.message || t('errPopupBlocked')));
+        const msg = err?.type === 'popup_failed_to_open'
+          ? t('errPopupBlocked')
+          : (err?.message || t('errPopupBlocked'));
+        reject(new Error(msg));
       }
-    });
+    };
 
-    tokenClient.requestAccessToken({ prompt });
+    if (loginHint) {
+      clientConfig.login_hint = loginHint;
+    }
+
+    const tokenClient = window.google.accounts.oauth2.initTokenClient(clientConfig);
+    const reqOpts = { prompt };
+    if (loginHint) {
+      reqOpts.login_hint = loginHint;
+    }
+    tokenClient.requestAccessToken(reqOpts);
   });
 }
 
-export async function fetchDriveFitFile(fileId, resourceKey = null) {
-  const token = await requestDriveAccessToken();
-  const headers = { Authorization: `Bearer ${token}` };
+export function requestDriveAccessToken({ prompt = '', loginHint = null } = {}) {
+  const cfg = getGoogleConfig();
+  if (!cfg.clientId) {
+    return Promise.reject(new Error('GOOGLE_CLIENT_ID_MISSING'));
+  }
+
+  const sameUser = !loginHint || !tokenLoginHint || loginHint === tokenLoginHint;
+  if (accessToken && sameUser && Date.now() < tokenExpiryMs - 60_000) {
+    return Promise.resolve(accessToken);
+  }
+
+  // Run GIS synchronously when already loaded so browsers keep the user gesture (no popup block)
+  if (window.google?.accounts?.oauth2) {
+    gisLoaded = true;
+    return requestTokenWithLoadedGis(cfg, { prompt, loginHint });
+  }
+
+  return ensureGis().then(() => requestTokenWithLoadedGis(cfg, { prompt, loginHint }));
+}
+
+async function readDriveErrorDetail(res) {
+  try {
+    const data = await res.json();
+    const reason = data?.error?.errors?.[0]?.reason;
+    const message = data?.error?.message;
+    if (reason && message) return `${reason}: ${message}`;
+    return message || reason || '';
+  } catch {
+    return '';
+  }
+}
+
+export async function fetchDriveFitFile(fileId, resourceKey = null, { token = null, loginHint = null } = {}) {
+  const activeToken = token || await requestDriveAccessToken({ loginHint });
+  const headers = { Authorization: `Bearer ${activeToken}` };
   if (resourceKey) {
     headers['X-Goog-Drive-Resource-Keys'] = `${fileId}/${resourceKey}`;
   }
@@ -143,14 +182,18 @@ export async function fetchDriveFitFile(fileId, resourceKey = null) {
       accessToken = null;
       throw new Error(t('errSessionExpired'));
     }
-    throw new Error(t('errDriveMeta', { status: metaRes.status }));
+    const detail = await readDriveErrorDetail(metaRes);
+    const baseMsg = t('errDriveMeta', { status: metaRes.status });
+    throw new Error(detail ? `${baseMsg} (${detail})` : baseMsg);
   }
   const meta = await metaRes.json();
 
   const mediaUrl = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`;
   const mediaRes = await fetch(mediaUrl, { headers });
   if (!mediaRes.ok) {
-    throw new Error(t('errDriveDownload', { name: meta.name || fileId, status: mediaRes.status }));
+    const detail = await readDriveErrorDetail(mediaRes);
+    const baseMsg = t('errDriveDownload', { name: meta.name || fileId, status: mediaRes.status });
+    throw new Error(detail ? `${baseMsg} (${detail})` : baseMsg);
   }
   const buffer = await mediaRes.arrayBuffer();
 
