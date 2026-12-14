@@ -1,17 +1,17 @@
 # Free FIT Viewer
 
-Visualizador gratuito, open-source (MIT) e 100% client-side para arquivos `.fit` (*Flexible and Interoperable Data Transfer*), com suporte a arrastar-e-soltar local e integração nativa ao menu **"Abrir com"** do **Google Drive**.
+Visualizador gratuito, open-source (MIT) e 100% client-side para arquivos `.fit` (*Flexible and Interoperable Data Transfer*), com suporte a arrastar-e-soltar local e integração nativa ao menu **"Abrir com"** do **Google Drive™**.
 
 URL de publicação: `https://luthiano.com/free-fit-viewer/`
 
-> **Aviso de independência:** projeto pessoal independente de Luthiano Vasconcelos, sem vínculo institucional com o TRE-CE e sem afiliação oficial com Garmin, ANT+, Amazfit/Zepp ou Google.
+> **Aviso de independência:** projeto pessoal independente de Luthiano Vasconcelos, sem vínculo institucional com o TRE-CE e sem afiliação oficial com Garmin, ANT+, Amazfit/Zepp ou Google. Google Drive™ é uma marca comercial da Google LLC.
 
 ## Principais características
 - **100% client-side (zero backend):** o arquivo `.fit` é decodificado diretamente na memória do navegador; nenhum dado de treino ou coordenada GPS é enviado a servidores.
 - **Conformidade por arquitetura (LGPD, GDPR e CPRA):** sem coleta, armazenamento, venda ou compartilhamento de dados pessoais ou sensíveis de saúde.
 - **Interface bilíngue (PT-BR / EN) e acessibilidade:** detecção automática de idioma, seletor `PT | EN`, navegação por teclado (*skip link*) e widget oficial **VLibras (Gov.br)**.
 - **Parser `.fit` puro em JavaScript (MIT, zero dependências):** lê cabeçalhos FIT 1.0/2.0, validação CRC-16, *developer fields*, timestamps comprimidos, sessões, laps e registros de telemetria.
-- **Integração Google Drive com privilégio mínimo:** usa exclusivamente os escopos não sensíveis `drive.file` e `drive.install` (sem acesso amplo ao Drive e sem necessidade de auditoria paga CASA).
+- **Integração Google Drive™ com privilégio mínimo:** usa exclusivamente os escopos não sensíveis `drive.file` e `drive.install` (sem acesso amplo ao Drive e sem necessidade de auditoria paga CASA).
 - **Visualizações incluídas no MVP:**
   - KPIs de distância, tempo, ritmo/velocidade, FC média/máx, elevação, cadência/calorias e deriva aeróbica (Pa:Hr);
   - Gráfico interativo de telemetria (FC, Ritmo, Elevação e Cadência);

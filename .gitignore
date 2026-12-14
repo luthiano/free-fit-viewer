@@ -1,6 +1,7 @@
-# Never commit personal workout files
+# Never commit personal workout files (allow only synthetic demo file)
 *.fit
 *.FIT
+!assets/sample-run-8km.fit
 
 # Local icon preview sheet (not needed in public Pages)
 assets/icons/preview-icons-sheet.png
