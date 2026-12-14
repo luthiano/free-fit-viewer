@@ -13,10 +13,14 @@ import {
   getGoogleConfig,
   parseDriveOpenState,
   preloadGoogleIdentity,
+  acquireSilentDriveToken,
+  hasActiveDriveSession,
+  clearDriveSession,
+  onDriveSessionChange,
   requestDriveAccessToken,
   fetchDriveFitFile,
   openGoogleDrivePicker
-} from './drive-integration.js';
+} from './drive-integration.js?v=0.2.2';
 import {
   initLang,
   getLang,
@@ -153,6 +157,60 @@ function hideDrivePendingBar() {
   els.drivePendingBar.hidden = true;
 }
 
+function updateDriveSessionUi() {
+  if (!els.btnDriveDisconnect) return;
+  els.btnDriveDisconnect.hidden = !hasActiveDriveSession();
+}
+
+async function loadDriveFilesWithToken(driveState, token, { silentFallback = false } = {}) {
+  let loaded = 0;
+  const errors = [];
+  let authFailed = false;
+
+  for (const fileId of driveState.ids) {
+    try {
+      const resKey = driveState.resourceKeys?.[fileId] || null;
+      const result = await fetchDriveFitFile(fileId, resKey, {
+        token,
+        loginHint: driveState.userId || null
+      });
+      addParsedActivity(result.buffer, result.name, 'google-drive');
+      loaded++;
+    } catch (err) {
+      if (err.httpStatus === 401 || err.httpStatus === 403 || err.httpStatus === 404) {
+        authFailed = true;
+      }
+      errors.push(err.message);
+    }
+  }
+
+  updateDriveSessionUi();
+
+  if (errors.length) {
+    if (silentFallback && authFailed) {
+      clearDriveSession({ broadcast: true, revoke: false });
+      showDrivePendingBar(driveState, false);
+      hideStatus();
+      preloadGoogleIdentity();
+      return false;
+    }
+    showDrivePendingBar(driveState, true);
+    showStatus('statusDriveError', 'error', { errors: errors.join(' | ') });
+    return false;
+  }
+
+  if (loaded > 0) {
+    state.pendingDriveState = null;
+    state.pendingDriveRetry = false;
+    hideDrivePendingBar();
+    showStatus('statusDriveLoaded', 'success', { count: loaded });
+    els.dashboard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return true;
+  }
+
+  return false;
+}
+
 async function loadDriveFilesFromState(driveState, { prompt = '' } = {}) {
   if (!driveState || !driveState.ids.length) return;
   showStatus('statusDriveConnecting', 'info', { count: driveState.ids.length });
@@ -174,33 +232,19 @@ async function loadDriveFilesFromState(driveState, { prompt = '' } = {}) {
     return;
   }
 
-  let loaded = 0;
-  const errors = [];
+  await loadDriveFilesWithToken(driveState, token, { silentFallback: false });
+}
 
-  for (const fileId of driveState.ids) {
-    try {
-      const resKey = driveState.resourceKeys?.[fileId] || null;
-      const result = await fetchDriveFitFile(fileId, resKey, {
-        token,
-        loginHint: driveState.userId || null
-      });
-      addParsedActivity(result.buffer, result.name, 'google-drive');
-      loaded++;
-    } catch (err) {
-      errors.push(err.message);
-    }
+async function tryAutoOpenDriveState(driveState) {
+  const silentToken = await acquireSilentDriveToken(driveState.userId || null);
+  if (silentToken) {
+    showStatus('statusDriveAutoConnecting', 'info', { count: driveState.ids.length });
+    await loadDriveFilesWithToken(driveState, silentToken, { silentFallback: true });
+    return;
   }
 
-  if (errors.length) {
-    showDrivePendingBar(driveState, true);
-    showStatus('statusDriveError', 'error', { errors: errors.join(' | ') });
-  } else if (loaded > 0) {
-    state.pendingDriveState = null;
-    state.pendingDriveRetry = false;
-    hideDrivePendingBar();
-    showStatus('statusDriveLoaded', 'success', { count: loaded });
-    els.dashboard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
+  showDrivePendingBar(driveState, false);
+  preloadGoogleIdentity();
 }
 
 async function handleDriveButtonClick() {
@@ -568,6 +612,11 @@ function bindEvents() {
       loadDriveFilesFromState(state.pendingDriveState);
     }
   });
+  els.btnDriveDisconnect.addEventListener('click', () => {
+    clearDriveSession({ broadcast: true, revoke: true });
+    updateDriveSessionUi();
+    showStatus('statusDriveDisconnected', 'info', {});
+  });
 
   els.btnDemo.addEventListener('click', () => {
     hideStatus();
@@ -631,6 +680,7 @@ function init() {
   initLang();
 
   els.themeToggle = $('themeToggle');
+  els.btnDriveDisconnect = $('btnDriveDisconnect');
   els.langButtons = Array.from(document.querySelectorAll('[data-lang-btn]'));
   els.dropZone = $('dropZone');
   els.fileInput = $('fileInput');
@@ -665,11 +715,12 @@ function init() {
   initTheme();
   applyLanguageUI();
   bindEvents();
+  updateDriveSessionUi();
+  onDriveSessionChange(() => updateDriveSessionUi());
 
   const driveState = parseDriveOpenState();
   if (driveState) {
-    showDrivePendingBar(driveState, false);
-    preloadGoogleIdentity();
+    tryAutoOpenDriveState(driveState);
   }
 }
 

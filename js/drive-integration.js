@@ -2,15 +2,273 @@
  * Google Drive UI Integration ("Open with") + Google Picker (100% client-side)
  * Uses strictly non-sensitive scopes: drive.file + drive.install (no CASA audit).
  * External Google scripts are loaded lazily only when Drive integration is triggered.
+ * Short-lived OAuth tokens (~1h) are shared across tabs via BroadcastChannel and
+ * cached temporarily in localStorage (cleared automatically on expiry or Disconnect).
  */
 import { APP_CONFIG } from './config.js';
 import { t } from './i18n.js';
+
+const TOKEN_STORAGE_KEY = 'ffv_drive_token_v1';
+const TOKEN_CHANNEL_NAME = 'ffv_drive_auth_v1';
+const TOKEN_SAFETY_MARGIN_MS = 60_000;
 
 let accessToken = null;
 let tokenExpiryMs = 0;
 let tokenLoginHint = null;
 let gisLoaded = false;
 let gapiLoaded = false;
+
+const sessionListeners = new Set();
+let authChannel = null;
+
+function notifySessionChange() {
+  const active = hasActiveDriveSession();
+  sessionListeners.forEach((fn) => {
+    try {
+      fn(active);
+    } catch {
+      // Ignore UI listener errors
+    }
+  });
+}
+
+function isTokenUsable(token, expiryMs, storedHint, requestedHint = null) {
+  if (!token || !Number.isFinite(expiryMs)) return false;
+  if (Date.now() >= expiryMs - TOKEN_SAFETY_MARGIN_MS) return false;
+  if (requestedHint && storedHint && requestedHint !== storedHint) return false;
+  return true;
+}
+
+function readStoredTokenRecord() {
+  try {
+    const raw = localStorage.getItem(TOKEN_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed.token !== 'string' || !Number.isFinite(parsed.expiryMs)) {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      return null;
+    }
+    if (Date.now() >= parsed.expiryMs - TOKEN_SAFETY_MARGIN_MS) {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      return null;
+    }
+    return {
+      token: parsed.token,
+      expiryMs: parsed.expiryMs,
+      loginHint: parsed.loginHint ? String(parsed.loginHint) : null
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredTokenRecord(token, expiryMs, loginHint) {
+  try {
+    localStorage.setItem(
+      TOKEN_STORAGE_KEY,
+      JSON.stringify({
+        token,
+        expiryMs,
+        loginHint: loginHint || null
+      })
+    );
+  } catch {
+    // Ignore storage quota or private-mode restrictions; RAM + BroadcastChannel still work
+  }
+}
+
+function removeStoredTokenRecord() {
+  try {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+function hydrateMemoryToken(token, expiryMs, loginHint = null) {
+  accessToken = token;
+  tokenExpiryMs = expiryMs;
+  tokenLoginHint = loginHint || null;
+}
+
+function getAuthChannel() {
+  if (authChannel) return authChannel;
+  if (typeof BroadcastChannel !== 'function') return null;
+  try {
+    authChannel = new BroadcastChannel(TOKEN_CHANNEL_NAME);
+    authChannel.addEventListener('message', (event) => {
+      const msg = event?.data;
+      if (!msg || typeof msg !== 'object') return;
+
+      if (msg.type === 'REQUEST_TOKEN') {
+        const current = getCachedTokenRecord(msg.loginHint || null);
+        if (current) {
+          authChannel.postMessage({
+            type: 'TOKEN_GRANTED',
+            requestId: msg.requestId || null,
+            token: current.token,
+            expiryMs: current.expiryMs,
+            loginHint: current.loginHint
+          });
+        }
+      } else if (msg.type === 'TOKEN_UPDATED') {
+        if (isTokenUsable(msg.token, msg.expiryMs, msg.loginHint || null)) {
+          hydrateMemoryToken(msg.token, msg.expiryMs, msg.loginHint || null);
+          notifySessionChange();
+        }
+      } else if (msg.type === 'TOKEN_CLEARED') {
+        accessToken = null;
+        tokenExpiryMs = 0;
+        tokenLoginHint = null;
+        notifySessionChange();
+      }
+    });
+  } catch {
+    authChannel = null;
+  }
+  return authChannel;
+}
+
+function saveTokenSession(token, expiryMs, loginHint = null) {
+  hydrateMemoryToken(token, expiryMs, loginHint);
+  writeStoredTokenRecord(token, expiryMs, loginHint);
+  const ch = getAuthChannel();
+  if (ch) {
+    try {
+      ch.postMessage({
+        type: 'TOKEN_UPDATED',
+        token,
+        expiryMs,
+        loginHint: loginHint || null
+      });
+    } catch {
+      // Ignore channel post errors
+    }
+  }
+  notifySessionChange();
+}
+
+function getCachedTokenRecord(loginHint = null) {
+  if (isTokenUsable(accessToken, tokenExpiryMs, tokenLoginHint, loginHint)) {
+    return {
+      token: accessToken,
+      expiryMs: tokenExpiryMs,
+      loginHint: tokenLoginHint
+    };
+  }
+  const stored = readStoredTokenRecord();
+  if (stored && isTokenUsable(stored.token, stored.expiryMs, stored.loginHint, loginHint)) {
+    hydrateMemoryToken(stored.token, stored.expiryMs, stored.loginHint);
+    return stored;
+  }
+  return null;
+}
+
+export function hasActiveDriveSession(loginHint = null) {
+  return Boolean(getCachedTokenRecord(loginHint));
+}
+
+export function onDriveSessionChange(listener) {
+  if (typeof listener !== 'function') return () => {};
+  getAuthChannel();
+  sessionListeners.add(listener);
+  return () => sessionListeners.delete(listener);
+}
+
+export function clearDriveSession({ broadcast = true, revoke = false } = {}) {
+  const tokenToRevoke = accessToken || readStoredTokenRecord()?.token || null;
+  accessToken = null;
+  tokenExpiryMs = 0;
+  tokenLoginHint = null;
+  removeStoredTokenRecord();
+
+  if (revoke && tokenToRevoke && window.google?.accounts?.oauth2?.revoke) {
+    try {
+      window.google.accounts.oauth2.revoke(tokenToRevoke, () => {});
+    } catch {
+      // Best-effort revoke
+    }
+  }
+
+  if (broadcast) {
+    const ch = getAuthChannel();
+    if (ch) {
+      try {
+        ch.postMessage({ type: 'TOKEN_CLEARED' });
+      } catch {
+        // Ignore channel post errors
+      }
+    }
+  }
+
+  notifySessionChange();
+}
+
+export function acquireSilentDriveToken(loginHint = null, timeoutMs = 180) {
+  const cached = getCachedTokenRecord(loginHint);
+  if (cached) {
+    return Promise.resolve(cached.token);
+  }
+
+  const ch = getAuthChannel();
+  if (!ch) {
+    return Promise.resolve(null);
+  }
+
+  const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      ch.removeEventListener('message', onMsg);
+      resolve(val);
+    };
+
+    const onMsg = (event) => {
+      const msg = event?.data;
+      if (!msg || msg.type !== 'TOKEN_GRANTED') return;
+      if (msg.requestId && msg.requestId !== requestId) return;
+      if (isTokenUsable(msg.token, msg.expiryMs, msg.loginHint || null, loginHint)) {
+        hydrateMemoryToken(msg.token, msg.expiryMs, msg.loginHint || null);
+        writeStoredTokenRecord(msg.token, msg.expiryMs, msg.loginHint || null);
+        notifySessionChange();
+        finish(msg.token);
+      }
+    };
+
+    const timer = setTimeout(() => finish(null), timeoutMs);
+    ch.addEventListener('message', onMsg);
+    try {
+      ch.postMessage({
+        type: 'REQUEST_TOKEN',
+        requestId,
+        loginHint: loginHint || null
+      });
+    } catch {
+      finish(null);
+    }
+  });
+}
+
+if (typeof window !== 'undefined') {
+  getAuthChannel();
+  window.addEventListener('storage', (event) => {
+    if (event.key !== TOKEN_STORAGE_KEY) return;
+    if (!event.newValue) {
+      accessToken = null;
+      tokenExpiryMs = 0;
+      tokenLoginHint = null;
+    } else {
+      const stored = readStoredTokenRecord();
+      if (stored) {
+        hydrateMemoryToken(stored.token, stored.expiryMs, stored.loginHint);
+      }
+    }
+    notifySessionChange();
+  });
+}
 
 export function getGoogleConfig() {
   return {
@@ -109,10 +367,9 @@ function requestTokenWithLoadedGis(cfg, { prompt = '', loginHint = null } = {}) 
           reject(new Error(t('errTokenMissing')));
           return;
         }
-        accessToken = resp.access_token;
-        tokenLoginHint = loginHint || null;
         const expiresIn = Number(resp.expires_in || 3500);
-        tokenExpiryMs = Date.now() + expiresIn * 1000;
+        const expiryMs = Date.now() + expiresIn * 1000;
+        saveTokenSession(resp.access_token, expiryMs, loginHint || null);
         resolve(accessToken);
       },
       error_callback: (err) => {
@@ -142,9 +399,9 @@ export function requestDriveAccessToken({ prompt = '', loginHint = null } = {}) 
     return Promise.reject(new Error('GOOGLE_CLIENT_ID_MISSING'));
   }
 
-  const sameUser = !loginHint || !tokenLoginHint || loginHint === tokenLoginHint;
-  if (accessToken && sameUser && Date.now() < tokenExpiryMs - 60_000) {
-    return Promise.resolve(accessToken);
+  const cached = getCachedTokenRecord(loginHint);
+  if (cached && !prompt) {
+    return Promise.resolve(cached.token);
   }
 
   // Run GIS synchronously when already loaded so browsers keep the user gesture (no popup block)
@@ -179,12 +436,16 @@ export async function fetchDriveFitFile(fileId, resourceKey = null, { token = nu
   const metaRes = await fetch(metaUrl, { headers });
   if (!metaRes.ok) {
     if (metaRes.status === 401) {
-      accessToken = null;
-      throw new Error(t('errSessionExpired'));
+      clearDriveSession({ broadcast: true, revoke: false });
+      const err = new Error(t('errSessionExpired'));
+      err.httpStatus = 401;
+      throw err;
     }
     const detail = await readDriveErrorDetail(metaRes);
     const baseMsg = t('errDriveMeta', { status: metaRes.status });
-    throw new Error(detail ? `${baseMsg} (${detail})` : baseMsg);
+    const err = new Error(detail ? `${baseMsg} (${detail})` : baseMsg);
+    err.httpStatus = metaRes.status;
+    throw err;
   }
   const meta = await metaRes.json();
 

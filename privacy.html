@@ -30,7 +30,7 @@
   <main id="mainContent" class="container">
     <article class="legal-card" data-lang-block="pt-BR">
       <h1>Política de Privacidade e Conformidade (LGPD, GDPR e CPRA)</h1>
-      <p class="muted-note">Última atualização: 2026-12-13</p>
+      <p class="muted-note">Última atualização: 2026-12-14</p>
 
       <div class="lgpd-highlight-box">
         <strong>Privacidade desde a concepção (LGPD, GDPR e CPRA):</strong> o Free FIT Viewer não possui backend,
@@ -81,7 +81,7 @@
         "Abrir com" ou Google Picker.
       </p>
       <ul>
-        <li>Os tokens OAuth permanecem apenas em memória temporária no navegador durante a sessão ativa.</li>
+        <li>Os tokens OAuth de curta duração (cerca de 1 hora, restritos ao escopo <code>drive.file</code>) podem ser mantidos temporariamente no navegador (<code>localStorage</code> e canal entre abas na mesma origem) para evitar reautorizações repetidas ao abrir vários arquivos em sequência, sendo descartados automaticamente ao expirar ou imediatamente ao clicar em <strong>"Desconectar Drive"</strong>.</li>
         <li>O aplicativo não lista outras pastas, não altera nem exclui arquivos e não executa sincronização em segundo plano.</li>
         <li>Nenhum dado obtido pelas APIs do Google é usado para publicidade, revenda ou treinamento de modelos de IA.</li>
         <li>O uso das informações recebidas das APIs do Google segue integralmente a
@@ -93,7 +93,7 @@
       <h2>4. Armazenamento local, telemetria e acessibilidade (VLibras)</h2>
       <ul>
         <li><strong>Sem cookies de rastreamento ou analytics:</strong> o aplicativo não utiliza Google Analytics, pixels ou cookies publicitários.</li>
-        <li><strong>Preferências locais:</strong> apenas a escolha de tema (claro/escuro) e idioma (PT/EN) é gravada no <code>localStorage</code> do próprio navegador.</li>
+        <li><strong>Preferências e sessão local:</strong> o <code>localStorage</code> do navegador guarda apenas sua escolha de tema (claro/escuro), idioma (PT/EN) e, quando você usa a integração com o Google Drive, o token OAuth temporário de curta duração (~1 hora), removível a qualquer momento pelo botão <strong>"Desconectar Drive"</strong>.</li>
         <li><strong>VLibras (acessibilidade em Libras):</strong> para promover acessibilidade, a interface integra o widget oficial do Governo Federal (<code>vlibras.gov.br</code>), que traduz textos da página para Libras sem ter acesso aos seus arquivos <code>.fit</code> ou dados do Google Drive.</li>
         <li><strong>Hospedagem estática:</strong> os arquivos estáticos da aplicação são entregues via GitHub Pages (GitHub, Inc.), que pode processar logs técnicos padrão de rede HTTP para entrega de conteúdo, sem qualquer acesso aos arquivos <code>.fit</code> abertos no navegador.</li>
       </ul>
@@ -108,7 +108,7 @@
 
     <article class="legal-card" data-lang-block="en" hidden>
       <h1>Privacy Policy &amp; Compliance (GDPR, CPRA &amp; LGPD)</h1>
-      <p class="muted-note">Last updated: 2026-12-13</p>
+      <p class="muted-note">Last updated: 2026-12-14</p>
 
       <div class="lgpd-highlight-box">
         <strong>Privacy by Design (GDPR, CPRA &amp; LGPD Compliant):</strong> Free FIT Viewer has no backend server,
@@ -157,7 +157,7 @@
         Access is limited solely to the specific <code>.fit</code> files you explicitly open via Google Drive's "Open with" menu or Google Picker.
       </p>
       <ul>
-        <li>OAuth tokens exist only in temporary browser memory for the active session.</li>
+        <li>Short-lived OAuth tokens (about 1 hour, restricted to the <code>drive.file</code> scope) may be stored temporarily in your browser (<code>localStorage</code> and same-origin cross-tab memory) so you do not have to re-authorize when opening multiple files in sequence; they are cleared automatically upon expiration or immediately via the <strong>"Disconnect Drive"</strong> button.</li>
         <li>The app never scans folders, modifies or deletes files, or syncs data in the background.</li>
         <li>No data obtained from Google APIs is used for advertising, resale, or AI/ML model training.</li>
         <li>Free FIT Viewer's use and transfer of information received from Google APIs adheres strictly to the
@@ -169,7 +169,7 @@
       <h2>4. Local storage, telemetry, and accessibility (VLibras)</h2>
       <ul>
         <li><strong>No tracking cookies or analytics:</strong> Free FIT Viewer uses zero analytics scripts or advertising cookies.</li>
-        <li><strong>Browser preferences:</strong> only your light/dark theme and language choice (PT/EN) are stored locally in <code>localStorage</code>.</li>
+        <li><strong>Local preferences and temporary session:</strong> browser <code>localStorage</code> stores only your light/dark theme, language choice (PT/EN), and, when you use Google Drive integration, the short-lived OAuth token (~1 hour), which you can clear anytime via <strong>"Disconnect Drive"</strong>.</li>
         <li><strong>VLibras accessibility widget:</strong> the interface includes the official Brazilian Government VLibras widget (<code>vlibras.gov.br</code>) for Brazilian Sign Language accessibility; it never accesses your <code>.fit</code> files or Google Drive data.</li>
         <li><strong>Static hosting:</strong> application files are served statically via GitHub Pages (GitHub, Inc.), which may process standard HTTP network metadata to deliver static assets, with zero access to any <code>.fit</code> files opened in your browser.</li>
       </ul>
