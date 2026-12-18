@@ -348,3 +348,212 @@ export function renderTelemetryChart(svgEl, readoutEl, activity, metricKey) {
 
   svgEl.appendChild(overlay);
 }
+
+/**
+ * Side-by-side / Ghost Overlay telemetry comparison chart for 2 workouts
+ * aligned by Distance (km) or Elapsed Time (min) for indoor workouts.
+ */
+export function renderCompareTelemetryChart(svgEl, readoutEl, actA, actB, metricKey) {
+  svgEl.innerHTML = '';
+  const meta = METRIC_META[metricKey] || METRIC_META.hr;
+  const metricLabel = t(meta.labelKey);
+  const isRunning = actA.meta.isRunning && actB.meta.isRunning;
+  const invertY = metricKey === 'pace' && isRunning;
+
+  const useDist = actA.records.some((r) => r.distM != null && r.distM > 0)
+    && actB.records.some((r) => r.distM != null && r.distM > 0);
+
+  const toSeries = (act) => downsample(
+    act.records
+      .map((r) => ({
+        rec: r,
+        x: useDist ? (r.distM != null ? r.distM / 1000 : null) : r.t / 60,
+        y: meta.extract(r, isRunning)
+      }))
+      .filter((p) => p.x != null && p.y != null && Number.isFinite(p.x) && Number.isFinite(p.y)),
+    220
+  );
+
+  const ptsA = toSeries(actA);
+  const ptsB = toSeries(actB);
+
+  const ns = 'http://www.w3.org/2000/svg';
+  const mk = (tag, attrs, text) => {
+    const el = document.createElementNS(ns, tag);
+    Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
+    if (text != null) el.textContent = text;
+    return el;
+  };
+
+  if (ptsA.length < 2 && ptsB.length < 2) {
+    svgEl.appendChild(mk('text', {
+      x: '50%', y: '50%', 'text-anchor': 'middle',
+      fill: 'var(--ink-muted)', 'font-size': 13
+    }, t('chartNoSeries', { metric: metricLabel.toLowerCase() })));
+    if (readoutEl) readoutEl.textContent = t('chartNoDataReadout');
+    return;
+  }
+
+  const w = 680;
+  const h = 230;
+  const padL = 48;
+  const padR = 14;
+  const padT = 18;
+  const padB = 30;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  const allPts = [...ptsA, ...ptsB];
+  const minX = Math.min(...allPts.map((p) => p.x));
+  const maxX = Math.max(minX + 0.01, ...allPts.map((p) => p.x));
+  let minY = Math.min(...allPts.map((p) => p.y));
+  let maxY = Math.max(...allPts.map((p) => p.y));
+  if (Math.abs(maxY - minY) < 1e-4) {
+    minY -= 1;
+    maxY += 1;
+  } else {
+    const margin = (maxY - minY) * 0.08;
+    minY -= margin;
+    maxY += margin;
+  }
+  if (meta.nonNegative && minY < 0) minY = 0;
+
+  const mapX = (x) => padL + ((x - minX) / (maxX - minX)) * plotW;
+  const mapY = (y) => {
+    const ratio = (y - minY) / (maxY - minY);
+    return invertY ? padT + ratio * plotH : padT + (1 - ratio) * plotH;
+  };
+
+  // Horizontal grid + Y labels
+  for (let i = 0; i <= 3; i++) {
+    const frac = i / 3;
+    const val = invertY ? (minY + frac * (maxY - minY)) : (maxY - frac * (maxY - minY));
+    const yPos = padT + frac * plotH;
+    svgEl.appendChild(mk('line', {
+      x1: padL, y1: yPos, x2: w - padR, y2: yPos,
+      stroke: 'var(--border)', 'stroke-dasharray': i === 3 ? '' : '3 3'
+    }));
+    let labelTxt;
+    if (metricKey === 'pace' && isRunning) {
+      const m = Math.floor(val / 60);
+      const s = Math.round(val % 60);
+      labelTxt = s === 60 ? `${m + 1}:00` : `${m}:${String(s).padStart(2, '0')}`;
+    } else {
+      labelTxt = `${Math.round(val)}`;
+    }
+    svgEl.appendChild(mk('text', {
+      x: padL - 7, y: yPos + 3.5, 'text-anchor': 'end',
+      fill: 'var(--ink-muted)', 'font-size': 10.5
+    }, labelTxt));
+  }
+
+  // X axis labels
+  for (let i = 0; i <= 4; i++) {
+    const frac = i / 4;
+    const val = minX + frac * (maxX - minX);
+    const xPos = padL + frac * plotW;
+    const txt = useDist ? `${formatDecimal(val, 1)} km` : `${Math.round(val)} min`;
+    svgEl.appendChild(mk('text', {
+      x: xPos, y: h - 8, 'text-anchor': i === 0 ? 'start' : i === 4 ? 'end' : 'middle',
+      fill: 'var(--ink-muted)', 'font-size': 10.5
+    }, txt));
+  }
+
+  const colorA = '#009aab';
+  const colorB = '#e05263';
+
+  const drawPath = (pts, color, dashed) => {
+    if (pts.length < 2) return;
+    const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${mapX(p.x).toFixed(1)} ${mapY(p.y).toFixed(1)}`).join(' ');
+    svgEl.appendChild(mk('path', {
+      d,
+      fill: 'none',
+      stroke: color,
+      'stroke-width': dashed ? 2.1 : 2.4,
+      'stroke-dasharray': dashed ? '6 4' : '',
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round'
+    }));
+  };
+
+  drawPath(ptsB, colorB, true);
+  drawPath(ptsA, colorA, false);
+
+  const vLine = mk('line', {
+    x1: 0, y1: padT, x2: 0, y2: padT + plotH,
+    stroke: 'var(--ink-muted)', 'stroke-dasharray': '3 3', opacity: 0
+  });
+  const dotA = mk('circle', { cx: 0, cy: 0, r: 4.5, fill: 'var(--surface)', stroke: colorA, 'stroke-width': 2.5, opacity: 0 });
+  const dotB = mk('circle', { cx: 0, cy: 0, r: 4.5, fill: 'var(--surface)', stroke: colorB, 'stroke-width': 2.5, opacity: 0 });
+  svgEl.appendChild(vLine);
+  svgEl.appendChild(dotA);
+  svgEl.appendChild(dotB);
+
+  const findClosest = (pts, targetX) => {
+    if (!pts.length) return null;
+    if (targetX < pts[0].x || targetX > pts[pts.length - 1].x) return null;
+    let lo = 0;
+    let hi = pts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (pts[mid].x < targetX) lo = mid + 1;
+      else hi = mid;
+    }
+    return pts[lo];
+  };
+
+  const defaultReadout = t('compareChartHint');
+  if (readoutEl) readoutEl.textContent = defaultReadout;
+
+  const overlay = mk('rect', {
+    x: padL, y: padT, width: plotW, height: plotH,
+    fill: 'transparent', style: 'cursor: crosshair'
+  });
+
+  overlay.addEventListener('mousemove', (evt) => {
+    const rect = svgEl.getBoundingClientRect();
+    const relX = ((evt.clientX - rect.left) / rect.width) * w;
+    const clamped = Math.max(padL, Math.min(padL + plotW, relX));
+    const frac = (clamped - padL) / plotW;
+    const targetX = minX + frac * (maxX - minX);
+
+    vLine.setAttribute('x1', String(clamped));
+    vLine.setAttribute('x2', String(clamped));
+    vLine.setAttribute('opacity', '1');
+
+    const pA = findClosest(ptsA, targetX);
+    const pB = findClosest(ptsB, targetX);
+
+    if (pA) {
+      dotA.setAttribute('cx', String(mapX(pA.x)));
+      dotA.setAttribute('cy', String(mapY(pA.y)));
+      dotA.setAttribute('opacity', '1');
+    } else {
+      dotA.setAttribute('opacity', '0');
+    }
+
+    if (pB) {
+      dotB.setAttribute('cx', String(mapX(pB.x)));
+      dotB.setAttribute('cy', String(mapY(pB.y)));
+      dotB.setAttribute('opacity', '1');
+    } else {
+      dotB.setAttribute('opacity', '0');
+    }
+
+    if (readoutEl) {
+      const xLabel = useDist ? `${formatDecimal(targetX, 2)} km` : `${formatDecimal(targetX, 1)} min`;
+      const strA = pA ? meta.format(pA.y, isRunning) : '—';
+      const strB = pB ? meta.format(pB.y, isRunning) : '—';
+      readoutEl.textContent = `${xLabel} · A: ${strA}  vs  B: ${strB}`;
+    }
+  });
+
+  overlay.addEventListener('mouseleave', () => {
+    vLine.setAttribute('opacity', '0');
+    dotA.setAttribute('opacity', '0');
+    dotB.setAttribute('opacity', '0');
+    if (readoutEl) readoutEl.textContent = defaultReadout;
+  });
+
+  svgEl.appendChild(overlay);
+}
