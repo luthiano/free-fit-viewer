@@ -104,19 +104,19 @@ const ZONE_NAMES_I18N = {
 
 const DICT = {
   'pt-BR': {
-    pageTitle: 'Free FIT Viewer — Visualizador gratuito de arquivos .fit no navegador e Google Drive™',
-    pageDescription: 'Visualize arquivos .fit (Amazfit®/Zepp®, Garmin®, COROS®, Polar®, Suunto®) direto no navegador ou pelo Google Drive™, 100% local, open-source e compatível com LGPD, GDPR e CPRA.',
+    pageTitle: 'Free FIT Viewer — Visualizador gratuito de arquivos .fit, .tcx e .gpx no navegador e Google Drive™',
+    pageDescription: 'Visualize arquivos .fit, .fit.gz, .tcx, .tcx.gz e .gpx (Amazfit®/Zepp®, Garmin®, COROS®, Polar®, Suunto®) direto no navegador ou pelo Google Drive™, 100% local, open-source e compatível com LGPD, GDPR e CPRA.',
     skipToContent: 'Pular para o conteúdo principal',
-    brandSub: 'luthiano.com',
+    brandSub: 'Abra, compare e compartilhe seus treinos FIT, GPX e TCX no navegador. Grátis, sem conta e 100% privado.',
     backToApp: '← Voltar ao aplicativo',
     themeDark: '☾ Escuro',
     themeLight: '☀ Claro',
     themeToggleLabel: 'Alternar tema claro e escuro',
     langSwitchLabel: 'Selecionar idioma',
 
-    dropTitle: 'Visualize arquivos .fit em segundos',
-    dropLead: 'Arraste um ou mais arquivos <strong>.fit</strong> (Amazfit®/Zepp®, Garmin®, COROS®, Polar®, Suunto®) ou abra direto do seu <strong>Google Drive™</strong>. Tudo roda localmente no seu navegador: nenhum dado sai do seu dispositivo.',
-    btnLocalFile: 'Escolher arquivo .fit',
+    dropTitle: 'Visualize arquivos .fit, .tcx e .gpx em segundos',
+    dropLead: 'Arraste um ou mais arquivos <strong>.fit</strong>, <strong>.fit.gz</strong>, <strong>.tcx</strong>, <strong>.tcx.gz</strong> ou <strong>.gpx</strong> (Amazfit®/Zepp®, Garmin®, COROS®, Polar®, Suunto®) ou abra direto do seu <strong>Google Drive™</strong>. Tudo roda localmente no seu navegador: nenhum dado sai do seu dispositivo.',
+    btnLocalFile: 'Escolher arquivo de treino',
     btnDrive: 'Abrir do Google Drive™',
     btnDemo: 'Testar com .fit de exemplo',
 
@@ -130,13 +130,13 @@ const DICT = {
     btnDriveAuthorize: 'Autorizar e abrir do Google Drive™',
     btnDriveDisconnect: 'Desconectar Google Drive™',
 
-    statusLocalMultiLoaded: '{count} arquivos .fit carregados localmente no navegador.',
+    statusLocalMultiLoaded: '{count} arquivos de treino carregados localmente no navegador.',
     statusLocalErrors: 'Alguns arquivos falharam: {errors}',
     statusDemoLoaded: 'Treino demonstrativo decodificado a partir de um arquivo .FIT binário real gerado na memória.',
     statusDemoError: 'Erro ao gerar demo: {error}',
     statusDriveConnecting: 'Conectando ao Google Drive™ para abrir {count} arquivo(s)...',
     statusDriveAutoConnecting: 'Reaproveitando sessão ativa do Google Drive™ para abrir {count} arquivo(s)...',
-    statusDriveLoaded: '{count} arquivo(s) .fit carregado(s) do Google Drive™ diretamente na memória do navegador.',
+    statusDriveLoaded: '{count} arquivo(s) de treino carregado(s) do Google Drive™ diretamente na memória do navegador.',
     statusDriveDisconnected: 'Sessão do Google Drive™ encerrada e token temporário removido do navegador.',
     statusDriveError: 'Erro ao abrir do Google Drive™: {errors}',
     statusDrivePickerOpening: 'Abrindo seletor do Google Drive™...',
@@ -147,11 +147,71 @@ const DICT = {
 
     badgeSourceDrive: 'Google Drive™',
     badgeSourceDemo: 'Demo (.fit sintético)',
-    badgeSourceLocal: 'Local (.fit)',
+    badgeSourceLocal: 'Local',
     badgeCrcOk: 'FIT CRC OK',
     badgeCrcWarn: 'FIT lido (CRC parcial)',
+    badgeFormatFitGzOk: 'FIT.GZ CRC OK',
+    badgeFormatFitGzWarn: 'FIT.GZ (CRC parcial)',
+    badgeFormatTcx: 'TCX XML',
+    badgeFormatTcxGz: 'TCX.GZ XML',
+    badgeFormatGpx: 'GPX XML',
+    badgeFormatGpxGz: 'GPX.GZ XML',
     btnExportJson: 'Exportar JSON',
     btnExportCsv: 'Exportar CSV',
+    btnExportGpx: 'Exportar GPX',
+    btnSaveCalendar: '📅 Salvar no Google Agenda',
+    btnShareCard: '🤳 Gerar Card',
+    btnCompareMode: '⇄ Comparar 2 treinos',
+    btnCompareActive: '✓ Comparando',
+    btnCompareClose: '← Voltar ao treino individual',
+    btnCancel: 'Cancelar',
+
+    compareTitle: 'Comparação lado a lado (Ghost Overlay)',
+    compareSub: 'Compare métricas, curvas por distância e parciais entre dois treinos abertos.',
+    compareWorkoutA: 'Treino A (base)',
+    compareWorkoutB: 'Treino B (referência)',
+    compareSwapLabel: 'Inverter treinos A e B',
+    compareChartTitle: 'Telemetria sobreposta por distância',
+    compareChartHint: 'Passe o mouse sobre o gráfico para comparar A e B ponto a ponto.',
+    compareSplitsTitle: 'Parciais comparadas (A vs B)',
+    cmpColPaceA: 'Ritmo A',
+    cmpColPaceB: 'Ritmo B',
+    cmpColSpeedA: 'Vel. A',
+    cmpColSpeedB: 'Vel. B',
+    cmpColDeltaPace: 'Δ Ritmo',
+    cmpColDeltaSpeed: 'Δ Vel.',
+    cmpColHrA: 'FC A',
+    cmpColHrB: 'FC B',
+    cmpColDeltaHr: 'Δ FC',
+
+    shareModalTitle: 'Gerar Card Compartilhável (PNG)',
+    shareModalSub: 'Renderizado 100% localmente no navegador. Ideal para Stories, WhatsApp ou Feed.',
+    shareFormatLabel: 'Formato',
+    shareFmtStory: 'Story 9:16',
+    shareFmtSquare: 'Feed 1:1',
+    shareFmtWide: 'Wide 16:9',
+    shareThemeLabel: 'Tema',
+    shareThemeDark: 'Escuro',
+    shareThemeLight: 'Claro',
+    shareThemeTransparent: 'Transparente',
+    shareWatermarkLabel: 'Mostrar assinatura discreta',
+    shareBtnDownload: 'Baixar PNG',
+    shareBtnCopy: 'Copiar imagem',
+    shareCopiedOk: 'Imagem copiada para a área de transferência!',
+    shareCopyUnsupported: 'Seu navegador não permite copiar imagem direto; use "Baixar PNG".',
+    shareDownloadedOk: 'PNG baixado localmente!',
+
+    gpxModalTitle: 'Exportar GPX limpo e anônimo',
+    gpxModalSub: 'Converta para .GPX universal protegendo seu endereço de início/fim e dados sensíveis.',
+    gpxTrimLabel: 'Recortar início e fim do trajeto (privacidade)',
+    gpxTrim0: 'Sem recorte (0 m)',
+    gpxStripHrLabel: 'Remover frequência cardíaca (FC)',
+    gpxStripCadenceLabel: 'Remover cadência',
+    gpxStripTimeLabel: 'Remover data/hora exata (exportar apenas a rota)',
+    gpxBtnDownload: 'Baixar arquivo .GPX',
+    gpxStatsSummary: '{exported} de {original} pontos GPS mantidos ({trimmed} recortados nas pontas).',
+    gpxNoGpsError: 'Este treino não possui coordenadas GPS para exportar em .GPX.',
+    calendarOpenedStatus: 'Formulário do Google Agenda aberto em nova aba (padrão fit2cal).',
 
     kpiDistance: 'Distância',
     kpiRecordsDecoded: '{count} registros decodificados',
@@ -182,14 +242,14 @@ const DICT = {
     metricPaceLong: 'Ritmo / Velocidade',
     metricAltitudeLong: 'Elevação',
     metricCadenceLong: 'Cadência',
-    chartNoSeries: 'Este arquivo .fit não contém série de {metric}.',
+    chartNoSeries: 'Este arquivo não contém série de {metric}.',
     chartNoDataReadout: 'Sem dados disponíveis para esta métrica.',
     chartDefaultReadout: 'Média: {avg} · Passe o mouse sobre o gráfico para inspecionar ponto a ponto.',
     chartHrPrefix: 'FC',
 
     cardRoute: 'Silhueta do trajeto',
     privacyTrimLabel: 'Recortar início/fim (privacidade)',
-    routeNoGps: 'Sem coordenadas GPS neste arquivo .fit',
+    routeNoGps: 'Sem coordenadas GPS neste arquivo',
     routeHint: 'Desenho vetorial sem mapa de ruas: preserva a forma sem expor endereços.',
 
     cardZones: 'Zonas de Frequência Cardíaca',
@@ -197,7 +257,7 @@ const DICT = {
     zonesEmpty: 'Este arquivo não possui dados de frequência cardíaca para calcular zonas.',
 
     cardLaps: 'Parciais (Laps / Splits)',
-    lapsSourceFit: 'Voltas nativas (.fit)',
+    lapsSourceFit: 'Voltas nativas',
     lapsSourceAuto: 'Parciais automáticas (1 km)',
     lapsEmpty: 'Sem parciais disponíveis neste arquivo.',
     colSplit: 'Parcial',
@@ -211,7 +271,7 @@ const DICT = {
     lapLabelAutoKm: 'Km {n}',
     lapLabelAutoPartial: 'Parcial {n} ({dist} km)',
 
-    inspectorSummary: 'Inspecionar metadados binários .FIT (modo técnico)',
+    inspectorSummary: 'Inspecionar metadados técnicos do arquivo',
     inspectorOriginDrive: 'Google Drive™',
     inspectorOriginDemo: 'Binário .FIT sintético (Demo)',
     inspectorOriginLocal: 'Arquivo local',
@@ -222,11 +282,12 @@ const DICT = {
     manufacturerUnknown: 'Fabricante #{code}',
     sportUnknown: 'Esporte #{code}',
 
-    footerNote: 'Free FIT Viewer · Projeto independente de código aberto',
-    footerTrademarks: 'O formato .FIT (Flexible and Interoperable Data Transfer) é tecnologia proprietária da Garmin International, Inc. Garmin® e ANT+® são marcas registradas da Garmin Ltd. ou de suas subsidiárias. Amazfit® e Zepp® são marcas registradas da Zepp Health Corporation. COROS® é marca registrada da COROS Wearables, Inc. Polar® é marca registrada da Polar Electro Oy. Suunto® é marca registrada da Suunto Oy. Google Drive™ e Google Workspace™ são marcas comerciais da Google LLC. Sem afiliação ou endosso.',
+    footerNote: 'Free FIT Viewer',
+    footerTrademarks: 'Os formatos .FIT (Flexible and Interoperable Data Transfer) e .TCX (Training Center XML) são tecnologias da Garmin International, Inc. O formato .GPX é um esquema XML aberto mantido pela TopoGrafix. Garmin® e ANT+® são marcas registradas da Garmin Ltd. ou de suas subsidiárias. Amazfit® e Zepp® são marcas registradas da Zepp Health Corporation. COROS® é marca registrada da COROS Wearables, Inc. Polar® é marca registrada da Polar Electro Oy. Suunto® é marca registrada da Suunto Oy. Google Drive™, Google Calendar™ e Google Workspace™ são marcas comerciais da Google LLC. Sem afiliação ou endosso.',
     footerPrivacy: 'Privacidade',
     footerTerms: 'Termos de Uso',
     footerSupport: 'Suporte',
+    footerCookies: 'Preferências de cookies',
     footerGitHub: 'GitHub',
 
     errGisLoad: 'Google Identity Services não ficou disponível no navegador.',
@@ -237,23 +298,23 @@ const DICT = {
     errSessionExpired: 'Sessão do Google Drive™ expirou. Tente abrir novamente.',
     errDriveMeta: 'Erro ao ler metadados no Google Drive™ (HTTP {status}).',
     errDriveDownload: 'Erro ao baixar "{name}" do Google Drive™ (HTTP {status}).',
-    pickerTitle: 'Selecione arquivo(s) .fit no Google Drive™'
+    pickerTitle: 'Selecione arquivo(s) .fit, .tcx, .gpx ou .gz no Google Drive™'
   },
 
   en: {
-    pageTitle: 'Free FIT Viewer — Free client-side .fit file viewer for Browser and Google Drive™',
-    pageDescription: 'Open and analyze sports .fit files (Amazfit®/Zepp®, Garmin®, COROS®, Polar®, Suunto®) directly in your browser or Google Drive™. 100% client-side, open-source, and compliant with GDPR, CPRA, and LGPD.',
+    pageTitle: 'Free FIT Viewer — Free client-side .fit, .tcx & .gpx viewer for Browser and Google Drive™',
+    pageDescription: 'Open and analyze sports .fit, .fit.gz, .tcx, .tcx.gz and .gpx files (Amazfit®/Zepp®, Garmin®, COROS®, Polar®, Suunto®) directly in your browser or Google Drive™. 100% client-side, open-source, and compliant with GDPR, CPRA, and LGPD.',
     skipToContent: 'Skip to main content',
-    brandSub: 'luthiano.com',
+    brandSub: 'Open, compare, and share FIT, GPX, and TCX workouts in your browser. Free, no sign-up, 100% private.',
     backToApp: '← Back to app',
     themeDark: '☾ Dark',
     themeLight: '☀ Light',
     themeToggleLabel: 'Toggle light and dark theme',
     langSwitchLabel: 'Select language',
 
-    dropTitle: 'View .fit files in seconds',
-    dropLead: 'Drag and drop one or more <strong>.fit</strong> files (Amazfit®/Zepp®, Garmin®, COROS®, Polar®, Suunto®) or open them directly from <strong>Google Drive™</strong>. Everything runs locally in your browser: no data ever leaves your device.',
-    btnLocalFile: 'Choose .fit file',
+    dropTitle: 'View .fit, .tcx & .gpx files in seconds',
+    dropLead: 'Drag and drop one or more <strong>.fit</strong>, <strong>.fit.gz</strong>, <strong>.tcx</strong>, <strong>.tcx.gz</strong> or <strong>.gpx</strong> files (Amazfit®/Zepp®, Garmin®, COROS®, Polar®, Suunto®) or open them directly from <strong>Google Drive™</strong>. Everything runs locally in your browser: no data ever leaves your device.',
+    btnLocalFile: 'Choose workout file',
     btnDrive: 'Open from Google Drive™',
     btnDemo: 'Try sample .fit workout',
 
@@ -267,13 +328,13 @@ const DICT = {
     btnDriveAuthorize: 'Authorize and open from Google Drive™',
     btnDriveDisconnect: 'Disconnect Google Drive™',
 
-    statusLocalMultiLoaded: '{count} .fit files loaded locally in your browser.',
+    statusLocalMultiLoaded: '{count} workout files loaded locally in your browser.',
     statusLocalErrors: 'Some files failed: {errors}',
     statusDemoLoaded: 'Sample workout decoded from a real binary .FIT file generated in memory.',
     statusDemoError: 'Error generating sample: {error}',
     statusDriveConnecting: 'Connecting to Google Drive™ to open {count} file(s)...',
     statusDriveAutoConnecting: 'Reusing active Google Drive™ session to open {count} file(s)...',
-    statusDriveLoaded: '{count} .fit file(s) loaded from Google Drive™ directly into browser memory.',
+    statusDriveLoaded: '{count} workout file(s) loaded from Google Drive™ directly into browser memory.',
     statusDriveDisconnected: 'Google Drive™ session ended and temporary token cleared from your browser.',
     statusDriveError: 'Error opening from Google Drive™: {errors}',
     statusDrivePickerOpening: 'Opening Google Drive™ file picker...',
@@ -284,11 +345,71 @@ const DICT = {
 
     badgeSourceDrive: 'Google Drive™',
     badgeSourceDemo: 'Demo (synthetic .fit)',
-    badgeSourceLocal: 'Local (.fit)',
+    badgeSourceLocal: 'Local',
     badgeCrcOk: 'FIT CRC OK',
     badgeCrcWarn: 'FIT loaded (partial CRC)',
+    badgeFormatFitGzOk: 'FIT.GZ CRC OK',
+    badgeFormatFitGzWarn: 'FIT.GZ (partial CRC)',
+    badgeFormatTcx: 'TCX XML',
+    badgeFormatTcxGz: 'TCX.GZ XML',
+    badgeFormatGpx: 'GPX XML',
+    badgeFormatGpxGz: 'GPX.GZ XML',
     btnExportJson: 'Export JSON',
     btnExportCsv: 'Export CSV',
+    btnExportGpx: 'Export GPX',
+    btnSaveCalendar: '📅 Save to Google Calendar',
+    btnShareCard: '🤳 Generate Card',
+    btnCompareMode: '⇄ Compare 2 workouts',
+    btnCompareActive: '✓ Comparing',
+    btnCompareClose: '← Back to single workout',
+    btnCancel: 'Cancel',
+
+    compareTitle: 'Side-by-Side Comparison (Ghost Overlay)',
+    compareSub: 'Compare KPIs, distance-aligned curves, and splits across two loaded workouts.',
+    compareWorkoutA: 'Workout A (base)',
+    compareWorkoutB: 'Workout B (reference)',
+    compareSwapLabel: 'Swap workouts A and B',
+    compareChartTitle: 'Distance-aligned telemetry overlay',
+    compareChartHint: 'Hover over the chart to compare A and B point by point.',
+    compareSplitsTitle: 'Split-by-split comparison (A vs B)',
+    cmpColPaceA: 'Pace A',
+    cmpColPaceB: 'Pace B',
+    cmpColSpeedA: 'Speed A',
+    cmpColSpeedB: 'Speed B',
+    cmpColDeltaPace: 'Δ Pace',
+    cmpColDeltaSpeed: 'Δ Speed',
+    cmpColHrA: 'HR A',
+    cmpColHrB: 'HR B',
+    cmpColDeltaHr: 'Δ HR',
+
+    shareModalTitle: 'Generate Shareable Workout Card (PNG)',
+    shareModalSub: 'Rendered 100% locally in your browser. Great for Stories, WhatsApp, or Feed.',
+    shareFormatLabel: 'Format',
+    shareFmtStory: 'Story 9:16',
+    shareFmtSquare: 'Feed 1:1',
+    shareFmtWide: 'Wide 16:9',
+    shareThemeLabel: 'Theme',
+    shareThemeDark: 'Dark',
+    shareThemeLight: 'Light',
+    shareThemeTransparent: 'Transparent',
+    shareWatermarkLabel: 'Show subtle footer signature',
+    shareBtnDownload: 'Download PNG',
+    shareBtnCopy: 'Copy image',
+    shareCopiedOk: 'Image copied to clipboard!',
+    shareCopyUnsupported: 'Direct image copy is not supported in this browser; use "Download PNG".',
+    shareDownloadedOk: 'PNG downloaded locally!',
+
+    gpxModalTitle: 'Export Clean & Anonymous GPX',
+    gpxModalSub: 'Convert to universal .GPX while trimming start/end privacy zones and optional biometrics.',
+    gpxTrimLabel: 'Trim start and end of route (privacy)',
+    gpxTrim0: 'No trim (0 m)',
+    gpxStripHrLabel: 'Strip heart rate (HR)',
+    gpxStripCadenceLabel: 'Strip cadence',
+    gpxStripTimeLabel: 'Strip exact timestamps (route only)',
+    gpxBtnDownload: 'Download .GPX file',
+    gpxStatsSummary: '{exported} of {original} GPS points kept ({trimmed} trimmed from ends).',
+    gpxNoGpsError: 'This workout has no GPS coordinates to export as .GPX.',
+    calendarOpenedStatus: 'Google Calendar event form opened in a new tab (fit2cal format).',
 
     kpiDistance: 'Distance',
     kpiRecordsDecoded: '{count} records decoded',
@@ -319,14 +440,14 @@ const DICT = {
     metricPaceLong: 'Pace / Speed',
     metricAltitudeLong: 'Elevation',
     metricCadenceLong: 'Cadence',
-    chartNoSeries: 'This .fit file does not contain a {metric} series.',
+    chartNoSeries: 'This file does not contain a {metric} series.',
     chartNoDataReadout: 'No data available for this metric.',
     chartDefaultReadout: 'Average: {avg} · Hover over the chart to inspect point by point.',
     chartHrPrefix: 'HR',
 
     cardRoute: 'Route silhouette',
     privacyTrimLabel: 'Trim start/end (privacy)',
-    routeNoGps: 'No GPS coordinates in this .fit file',
+    routeNoGps: 'No GPS coordinates in this file',
     routeHint: 'Vector silhouette with no street map: preserves route shape without exposing addresses.',
 
     cardZones: 'Heart Rate Zones',
@@ -334,7 +455,7 @@ const DICT = {
     zonesEmpty: 'This file does not contain heart rate data to compute zones.',
 
     cardLaps: 'Splits & Laps',
-    lapsSourceFit: 'Native laps (.fit)',
+    lapsSourceFit: 'Native laps',
     lapsSourceAuto: 'Auto splits (1 km)',
     lapsEmpty: 'No splits available in this file.',
     colSplit: 'Split',
@@ -348,7 +469,7 @@ const DICT = {
     lapLabelAutoKm: 'Km {n}',
     lapLabelAutoPartial: 'Split {n} ({dist} km)',
 
-    inspectorSummary: 'Inspect binary .FIT metadata (technical mode)',
+    inspectorSummary: 'Inspect technical file metadata',
     inspectorOriginDrive: 'Google Drive™',
     inspectorOriginDemo: 'Synthetic binary .FIT (Demo)',
     inspectorOriginLocal: 'Local file',
@@ -359,11 +480,12 @@ const DICT = {
     manufacturerUnknown: 'Manufacturer #{code}',
     sportUnknown: 'Sport #{code}',
 
-    footerNote: 'Free FIT Viewer · Independent open-source project',
-    footerTrademarks: 'The .FIT (Flexible and Interoperable Data Transfer) format is a proprietary technology owned by Garmin International, Inc. Garmin® and ANT+® are registered trademarks of Garmin Ltd. or its subsidiaries. Amazfit® and Zepp® are registered trademarks of Zepp Health Corporation. COROS® is a registered trademark of COROS Wearables, Inc. Polar® is a registered trademark of Polar Electro Oy. Suunto® is a registered trademark of Suunto Oy. Google Drive™ and Google Workspace™ are trademarks of Google LLC. No affiliation or endorsement.',
+    footerNote: 'Free FIT Viewer',
+    footerTrademarks: 'The .FIT (Flexible and Interoperable Data Transfer) and .TCX (Training Center XML) formats are technologies of Garmin International, Inc. The .GPX format is an open XML schema maintained by TopoGrafix. Garmin® and ANT+® are registered trademarks of Garmin Ltd. or its subsidiaries. Amazfit® and Zepp® are registered trademarks of Zepp Health Corporation. COROS® is a registered trademark of COROS Wearables, Inc. Polar® is a registered trademark of Polar Electro Oy. Suunto® is a registered trademark of Suunto Oy. Google Drive™, Google Calendar™ and Google Workspace™ are trademarks of Google LLC. No affiliation or endorsement.',
     footerPrivacy: 'Privacy Policy',
     footerTerms: 'Terms of Service',
     footerSupport: 'Support',
+    footerCookies: 'Cookie preferences',
     footerGitHub: 'GitHub',
 
     errGisLoad: 'Google Identity Services could not be loaded in this browser.',
@@ -374,7 +496,7 @@ const DICT = {
     errSessionExpired: 'Google Drive™ session expired. Please try opening again.',
     errDriveMeta: 'Failed to read Google Drive™ file metadata (HTTP {status}).',
     errDriveDownload: 'Failed to download "{name}" from Google Drive™ (HTTP {status}).',
-    pickerTitle: 'Select .fit file(s) from Google Drive™'
+    pickerTitle: 'Select .fit, .tcx, .gpx or .gz file(s) from Google Drive™'
   }
 };
 
@@ -458,6 +580,113 @@ export function getZoneName(id) {
   return map[id] || id;
 }
 
+const VLIBRAS_APP_URL = 'https://vlibras.gov.br/app';
+const VLIBRAS_SCRIPT_URL = `${VLIBRAS_APP_URL}/vlibras-plugin.js`;
+const VLIBRAS_HOST_SELECTOR = 'div[vw], [id^="vlibras-"]';
+
+const vlibrasState = {
+  loading: false,
+  initialized: false,
+  container: null
+};
+
+function getOrCreateVLibrasContainer() {
+  if (vlibrasState.container && document.body.contains(vlibrasState.container)) {
+    return vlibrasState.container;
+  }
+
+  let container = document.querySelector('div[vw]');
+  if (!container) {
+    container = document.createElement('div');
+    container.setAttribute('vw', '');
+    container.className = 'enabled';
+
+    const accessBtn = document.createElement('div');
+    accessBtn.setAttribute('vw-access-button', '');
+    accessBtn.className = 'active';
+
+    const pluginWrapper = document.createElement('div');
+    pluginWrapper.setAttribute('vw-plugin-wrapper', '');
+
+    const topWrapper = document.createElement('div');
+    topWrapper.className = 'vw-plugin-top-wrapper';
+    pluginWrapper.appendChild(topWrapper);
+
+    container.appendChild(accessBtn);
+    container.appendChild(pluginWrapper);
+    document.body.appendChild(container);
+  }
+
+  vlibrasState.container = container;
+  return container;
+}
+
+function setVLibrasVisible(visible) {
+  document.querySelectorAll(VLIBRAS_HOST_SELECTOR).forEach((el) => {
+    el.classList.toggle('ffv-vw-hidden', !visible);
+    el.hidden = !visible;
+    if (visible) {
+      el.removeAttribute('aria-hidden');
+      el.style.removeProperty('display');
+    } else {
+      el.setAttribute('aria-hidden', 'true');
+      el.style.setProperty('display', 'none', 'important');
+    }
+  });
+}
+
+function initVLibrasInstance() {
+  if (vlibrasState.initialized) return;
+  if (window.VLibras && typeof window.VLibras.Widget === 'function') {
+    new window.VLibras.Widget(VLIBRAS_APP_URL);
+    vlibrasState.initialized = true;
+    setVLibrasVisible(currentLang === 'pt-BR');
+  }
+}
+
+export function syncVLibrasWidget(lang = currentLang) {
+  if (typeof document === 'undefined' || !document.body) return;
+
+  const isPortuguese = lang === 'pt-BR';
+
+  if (!isPortuguese) {
+    if (document.querySelector(VLIBRAS_HOST_SELECTOR)) {
+      setVLibrasVisible(false);
+    }
+    return;
+  }
+
+  getOrCreateVLibrasContainer();
+  setVLibrasVisible(true);
+
+  if (vlibrasState.initialized) return;
+
+  if (window.VLibras && typeof window.VLibras.Widget === 'function') {
+    initVLibrasInstance();
+    return;
+  }
+
+  if (vlibrasState.loading) return;
+  vlibrasState.loading = true;
+
+  const script = document.createElement('script');
+  script.src = VLIBRAS_SCRIPT_URL;
+  script.async = true;
+  script.dataset.ffvVlibras = '1';
+  script.addEventListener('load', () => {
+    vlibrasState.loading = false;
+    if (currentLang === 'pt-BR') {
+      getOrCreateVLibrasContainer();
+      setVLibrasVisible(true);
+      initVLibrasInstance();
+    }
+  });
+  script.addEventListener('error', () => {
+    vlibrasState.loading = false;
+  });
+  document.body.appendChild(script);
+}
+
 export function applyStaticTranslations() {
   document.documentElement.lang = currentLang;
 
@@ -492,6 +721,8 @@ export function applyStaticTranslations() {
     btn.classList.toggle('active', isActive);
     btn.setAttribute('aria-pressed', String(isActive));
   });
+
+  syncVLibrasWidget(currentLang);
 }
 
 /**

@@ -1,17 +1,36 @@
 /**
  * Free FIT Viewer - Main UI controller (100% client-side, bilingual pt-BR / en)
+ * Supports .fit, .fit.gz, .tcx, .tcx.gz, .gpx (and .gpx.gz), Save to Google Calendar (URL),
+ * Clean/Anonymous GPX Converter, Shareable PNG Workout Cards, and Side-by-Side Comparison.
  *
- * Notice: .FIT (Flexible and Interoperable Data Transfer) is a proprietary format
- * owned by Garmin International, Inc. Google Drive™ is a trademark of Google LLC.
+ * Notice: .FIT and .TCX are formats of Garmin International, Inc. .GPX is an open XML schema
+ * maintained by TopoGrafix. Google Drive™ and Google Calendar™ are trademarks of Google LLC.
  */
 import {
-  parseFitArrayBuffer,
   computeHrZones,
   formatDuration,
   formatPace
 } from './fit-parser.js';
+import {
+  parseWorkoutArrayBuffer,
+  stripWorkoutExtension
+} from './workout-parsers.js';
 import { generateSampleFitBuffer } from './sample-fit.js';
-import { renderRouteSvg, renderTelemetryChart } from './charts.js';
+import {
+  renderRouteSvg,
+  renderTelemetryChart,
+  renderCompareTelemetryChart
+} from './charts.js';
+import {
+  buildGoogleCalendarUrl,
+  buildSanitizedGpx,
+  trimGpsPointsByMeters
+} from './exporters.js';
+import { renderShareCardToCanvas } from './share-card.js';
+import {
+  buildComparisonKpis,
+  buildComparisonSplits
+} from './compare.js';
 import {
   getGoogleConfig,
   parseDriveOpenState,
@@ -23,7 +42,7 @@ import {
   requestDriveAccessToken,
   fetchDriveFitFile,
   openGoogleDrivePicker
-} from './drive-integration.js?v=0.2.2';
+} from './drive-integration.js';
 import {
   initLang,
   getLang,
@@ -45,7 +64,19 @@ const state = {
   privacyTrim: true,
   pendingDriveState: null,
   pendingDriveRetry: false,
-  lastStatus: null
+  lastStatus: null,
+
+  // Side-by-side comparison state
+  compareMode: false,
+  compareIdxA: 0,
+  compareIdxB: 1,
+  compareMetric: 'hr',
+
+  // Share Card modal state
+  shareFormat: 'story',
+  shareTheme: 'dark',
+  sharePrivacyTrim: true,
+  shareWatermark: true
 };
 
 const els = {};
@@ -104,11 +135,26 @@ function formatLocalizedPace(speedMs, isRunning) {
   return formatted;
 }
 
-function addParsedActivity(buffer, fileName, source = 'local') {
-  const activity = parseFitArrayBuffer(buffer, fileName);
+async function addParsedActivity(buffer, fileName, source = 'local', driveMeta = null) {
+  const activity = await parseWorkoutArrayBuffer(buffer, fileName);
   activity.source = source;
+  if (driveMeta?.id) {
+    activity.driveFileId = driveMeta.id;
+    activity.driveUrl = `https://drive.google.com/file/d/${encodeURIComponent(driveMeta.id)}/view`;
+  }
+
   state.activities.push(activity);
   state.activeIdx = state.activities.length - 1;
+
+  if (state.activities.length === 2) {
+    state.compareIdxA = 0;
+    state.compareIdxB = 1;
+  } else if (state.activities.length > 2) {
+    state.compareIdxB = state.activeIdx;
+    if (state.compareIdxA === state.compareIdxB) {
+      state.compareIdxA = Math.max(0, state.activeIdx - 1);
+    }
+  }
 
   if (activity.meta.hasHr) state.activeMetric = 'hr';
   else if (activity.records.some((r) => r.speedMs)) state.activeMetric = 'pace';
@@ -129,7 +175,7 @@ async function handleLocalFiles(fileList) {
   for (const file of files) {
     try {
       const buffer = await file.arrayBuffer();
-      addParsedActivity(buffer, file.name, 'local');
+      await addParsedActivity(buffer, file.name, 'local');
       loaded++;
     } catch (err) {
       errors.push(`${file.name}: ${err.message}`);
@@ -177,7 +223,7 @@ async function loadDriveFilesWithToken(driveState, token, { silentFallback = fal
         token,
         loginHint: driveState.userId || null
       });
-      addParsedActivity(result.buffer, result.name, 'google-drive');
+      await addParsedActivity(result.buffer, result.name, 'google-drive', { id: result.id || fileId });
       loaded++;
     } catch (err) {
       if (err.httpStatus === 401 || err.httpStatus === 403 || err.httpStatus === 404) {
@@ -220,7 +266,6 @@ async function loadDriveFilesFromState(driveState, { prompt = '' } = {}) {
 
   let token;
   try {
-    // Request token first (synchronously inside click handler when GIS is preloaded)
     token = await requestDriveAccessToken({
       prompt,
       loginHint: driveState.userId || null
@@ -287,20 +332,46 @@ async function handleDriveButtonClick() {
   }
 }
 
+function getFormatBadgeInfo(act) {
+  const fmt = (act.format || 'fit').toLowerCase();
+  if (fmt === 'fit.gz') {
+    return {
+      text: act.crcValid ? t('badgeFormatFitGzOk') : t('badgeFormatFitGzWarn'),
+      ok: act.crcValid
+    };
+  }
+  if (fmt === 'tcx') return { text: t('badgeFormatTcx'), ok: true };
+  if (fmt === 'tcx.gz') return { text: t('badgeFormatTcxGz'), ok: true };
+  if (fmt === 'gpx') return { text: t('badgeFormatGpx'), ok: true };
+  if (fmt === 'gpx.gz') return { text: t('badgeFormatGpxGz'), ok: true };
+  return {
+    text: act.crcValid ? t('badgeCrcOk') : t('badgeCrcWarn'),
+    ok: act.crcValid
+  };
+}
+
 function renderFileTabs() {
   els.fileTabs.innerHTML = '';
-  if (state.activities.length <= 1) {
-    els.fileTabs.hidden = true;
+  const hasMultiple = state.activities.length > 1;
+  els.fileTabsBar.hidden = !hasMultiple;
+  els.btnToggleCompare.hidden = !hasMultiple;
+
+  if (!hasMultiple) {
+    state.compareMode = false;
     return;
   }
-  els.fileTabs.hidden = false;
+
+  els.btnToggleCompare.classList.toggle('active', state.compareMode);
+  els.btnToggleCompare.textContent = state.compareMode ? t('btnCompareActive') : t('btnCompareMode');
+
   state.activities.forEach((act, idx) => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `file-tab ${idx === state.activeIdx ? 'active' : ''}`;
+    btn.className = `file-tab ${!state.compareMode && idx === state.activeIdx ? 'active' : ''}`;
     btn.textContent = act.fileName;
     btn.addEventListener('click', () => {
       state.activeIdx = idx;
+      state.compareMode = false;
       renderAll();
     });
     els.fileTabs.appendChild(btn);
@@ -425,14 +496,15 @@ function renderLaps(act) {
     return;
   }
 
-  els.lapsSourceBadge.textContent = act.laps[0].source === 'fit'
+  const isNative = act.laps[0].source === 'fit' || act.laps[0].source === 'tcx';
+  els.lapsSourceBadge.textContent = isNative
     ? t('lapsSourceFit')
     : t('lapsSourceAuto');
 
   for (const lap of act.laps) {
     const tr = document.createElement('tr');
     let lapLabel;
-    if (lap.source === 'fit') {
+    if (lap.source === 'fit' || lap.source === 'tcx') {
       lapLabel = t('lapLabelFit', { n: lap.index });
     } else if (lap.distanceKm < 0.98) {
       lapLabel = t('lapLabelAutoPartial', { n: lap.index, dist: formatDecimal(lap.distanceKm, 2) });
@@ -466,32 +538,157 @@ function renderInspector(act) {
     : act.source === 'demo'
       ? t('inspectorOriginDemo')
       : t('inspectorOriginLocal');
+  const formatTag = (act.format || 'fit').toUpperCase();
+  const isFit = formatTag.startsWith('FIT');
   const crcText = act.crcValid ? t('inspectorCrcOk') : t('inspectorCrcWarn');
 
   const info = getLang() === 'en'
     ? {
         file: act.fileName,
+        format: formatTag,
         sizeBytes: act.fileSize,
         source: origin,
-        fitProtocol: hdr.protocolVersion || '—',
-        fitProfile: hdr.profileVersion || '—',
-        crc16Integrity: crcText,
+        ...(isFit
+          ? {
+              fitProtocol: hdr.protocolVersion || '—',
+              fitProfile: hdr.profileVersion || '—',
+              crc16Integrity: crcText
+            }
+          : {
+              xmlDetails: hdr
+            }),
         sport: `${sport}${subSport ? ' / ' + subSport : ''}`,
         device: act.meta.deviceLabel,
-        messageCounts: act.messageCounts
+        counts: act.messageCounts
       }
     : {
         arquivo: act.fileName,
+        formato: formatTag,
         tamanhoBytes: act.fileSize,
         origem: origin,
-        protocoloFIT: hdr.protocolVersion || '—',
-        perfilFIT: hdr.profileVersion || '—',
-        integridadeCRC16: crcText,
+        ...(isFit
+          ? {
+              protocoloFIT: hdr.protocolVersion || '—',
+              perfilFIT: hdr.profileVersion || '—',
+              integridadeCRC16: crcText
+            }
+          : {
+              detalhesXML: hdr
+            }),
         esporte: `${sport}${subSport ? ' / ' + subSport : ''}`,
         dispositivo: act.meta.deviceLabel,
-        contagemMensagens: act.messageCounts
+        contagens: act.messageCounts
       };
   els.inspectorPre.textContent = JSON.stringify(info, null, 2);
+}
+
+// ============================================================================
+// Side-by-Side Comparison Panel (Ghost Overlay)
+// ============================================================================
+
+function populateCompareSelectors() {
+  const makeLabel = (act, idx) => {
+    const dist = act.summary.distanceKm > 0.05 ? ` (${formatDecimal(act.summary.distanceKm, 1)} km)` : '';
+    return `#${idx + 1} · ${act.fileName}${dist}`;
+  };
+
+  [els.compareSelectA, els.compareSelectB].forEach((sel, which) => {
+    sel.innerHTML = '';
+    state.activities.forEach((act, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = makeLabel(act, idx);
+      sel.appendChild(opt);
+    });
+    const desired = which === 0 ? state.compareIdxA : state.compareIdxB;
+    sel.value = String(Math.min(state.activities.length - 1, Math.max(0, desired)));
+  });
+}
+
+function renderCompareView() {
+  if (!state.compareMode || state.activities.length < 2) {
+    els.comparePanel.hidden = true;
+    els.singleView.hidden = false;
+    return;
+  }
+
+  els.comparePanel.hidden = false;
+  els.singleView.hidden = true;
+
+  populateCompareSelectors();
+  const actA = state.activities[state.compareIdxA] || state.activities[0];
+  const actB = state.activities[state.compareIdxB] || state.activities[1];
+
+  // KPI delta cards
+  const kpis = buildComparisonKpis(actA, actB);
+  els.compareKpiGrid.innerHTML = '';
+  for (const item of kpis) {
+    const card = document.createElement('div');
+    card.className = 'compare-kpi-card';
+    card.innerHTML = `
+      <div class="kpi-label"></div>
+      <div class="compare-kpi-row"><span><i class="compare-dot compare-dot-a"></i>A</span><strong class="cmp-a"></strong></div>
+      <div class="compare-kpi-row"><span><i class="compare-dot compare-dot-b"></i>B</span><strong class="cmp-b"></strong></div>
+      <span class="compare-delta"></span>
+    `;
+    card.querySelector('.kpi-label').textContent = item.label;
+    card.querySelector('.cmp-a').textContent = item.valA;
+    card.querySelector('.cmp-b').textContent = item.valB;
+    const badge = card.querySelector('.compare-delta');
+    badge.textContent = `Δ ${item.delta}`;
+    badge.classList.add(`delta-${item.tone}`);
+    els.compareKpiGrid.appendChild(card);
+  }
+
+  // Telemetry overlay chart
+  els.compareMetricButtons.forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.compareMetric === state.compareMetric);
+  });
+  renderCompareTelemetryChart(els.compareChartSvg, els.compareChartReadout, actA, actB, state.compareMetric);
+
+  // Split-by-split comparison table
+  const isRun = actA.meta.isRunning && actB.meta.isRunning;
+  els.cmpColPaceA.textContent = isRun ? t('cmpColPaceA') : t('cmpColSpeedA');
+  els.cmpColPaceB.textContent = isRun ? t('cmpColPaceB') : t('cmpColSpeedB');
+
+  const rows = buildComparisonSplits(actA, actB);
+  els.compareSplitsBody.innerHTML = '';
+  if (!rows.length) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 7;
+    td.className = 'muted-note';
+    td.textContent = t('lapsEmpty');
+    tr.appendChild(td);
+    els.compareSplitsBody.appendChild(tr);
+    return;
+  }
+
+  for (const r of rows) {
+    const tr = document.createElement('tr');
+    const cells = [
+      { text: r.label },
+      { text: r.paceA },
+      { text: r.paceB },
+      { text: r.paceDeltaText, tone: r.paceDeltaTone },
+      { text: r.hrA },
+      { text: r.hrB },
+      { text: r.hrDeltaText, tone: r.hrDeltaTone }
+    ];
+    for (const c of cells) {
+      const td = document.createElement('td');
+      if (c.tone) {
+        const span = document.createElement('span');
+        span.className = `compare-delta delta-${c.tone}`;
+        span.textContent = c.text;
+        td.appendChild(span);
+      } else {
+        td.textContent = c.text;
+      }
+      tr.appendChild(td);
+    }
+    els.compareSplitsBody.appendChild(tr);
+  }
 }
 
 function renderAll() {
@@ -505,17 +702,33 @@ function renderAll() {
 
   renderFileTabs();
 
+  if (state.compareMode && state.activities.length >= 2) {
+    renderCompareView();
+    return;
+  }
+
+  els.comparePanel.hidden = true;
+  els.singleView.hidden = false;
+
   const sportLabel = getSportLabel(act.meta.sportCode);
   const subSportLabel = getSubSportLabel(act.meta.subSportCode);
-  els.actTitle.textContent = `${sportLabel}${subSportLabel ? ' · ' + subSportLabel : ''}`;
+  const titleBase = `${sportLabel}${subSportLabel ? ' · ' + subSportLabel : ''}`;
+  els.actTitle.textContent = act.meta.activityName && act.meta.activityName !== titleBase
+    ? `${titleBase} — ${act.meta.activityName}`
+    : titleBase;
   els.actSubtitle.textContent = `${formatDateLocale(act.meta.startTime)} · ${act.meta.deviceLabel} · ${act.fileName}`;
   els.actSourceBadge.textContent = act.source === 'google-drive'
     ? t('badgeSourceDrive')
     : act.source === 'demo'
       ? t('badgeSourceDemo')
       : t('badgeSourceLocal');
-  els.crcBadge.textContent = act.crcValid ? t('badgeCrcOk') : t('badgeCrcWarn');
-  els.crcBadge.className = `badge ${act.crcValid ? 'badge-ok' : 'badge-warn'}`;
+
+  const fmtBadge = getFormatBadgeInfo(act);
+  els.crcBadge.textContent = fmtBadge.text;
+  els.crcBadge.className = `badge ${fmtBadge.ok ? 'badge-ok' : 'badge-warn'}`;
+
+  els.btnExportGpx.disabled = !act.meta.hasGps;
+  els.btnExportGpx.title = act.meta.hasGps ? '' : t('gpxNoGpsError');
 
   renderKpis(act);
 
@@ -542,10 +755,16 @@ function applyLanguageUI() {
     showDrivePendingBar(state.pendingDriveState, state.pendingDriveRetry);
   }
   renderAll();
+  if (els.shareCardModal?.open) {
+    refreshShareCardPreview();
+  }
+  if (els.gpxExportModal?.open) {
+    refreshGpxPreviewStats();
+  }
 }
 
 function downloadBlob(content, fileName, mimeType) {
-  const blob = new Blob([content], { type: mimeType });
+  const blob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -561,6 +780,7 @@ function exportCurrentJson() {
   if (!act) return;
   const sanitized = {
     fileName: act.fileName,
+    format: act.format || 'fit',
     exportedAt: new Date().toISOString(),
     privacyNote: 'GPS coordinates omitted in summary export',
     meta: act.meta,
@@ -568,7 +788,7 @@ function exportCurrentJson() {
     zones: computeHrZones(act.records, state.maxHr),
     laps: act.laps
   };
-  const baseName = act.fileName.replace(/\.fit$/i, '');
+  const baseName = stripWorkoutExtension(act.fileName);
   downloadBlob(JSON.stringify(sanitized, null, 2), `${baseName}-summary.json`, 'application/json');
 }
 
@@ -584,8 +804,137 @@ function exportCurrentCsv() {
     r.altitudeM != null ? r.altitudeM.toFixed(1) : '',
     r.cadence != null ? r.cadence : ''
   ].join(','));
-  const baseName = act.fileName.replace(/\.fit$/i, '');
+  const baseName = stripWorkoutExtension(act.fileName);
   downloadBlob(header + rows.join('\n'), `${baseName}-records.csv`, 'text/csv;charset=utf-8');
+}
+
+function openSaveToGoogleCalendar() {
+  const act = state.activities[state.activeIdx];
+  if (!act) return;
+  const url = buildGoogleCalendarUrl(act, getLang());
+  window.open(url, '_blank', 'noopener,noreferrer');
+  showStatus('calendarOpenedStatus', 'success', {});
+}
+
+// ============================================================================
+// Share Card Modal (PNG Canvas)
+// ============================================================================
+
+function refreshShareCardPreview() {
+  const act = state.activities[state.activeIdx];
+  if (!act) return;
+
+  els.shareFormatButtons.forEach((b) => b.classList.toggle('active', b.dataset.cardFormat === state.shareFormat));
+  els.shareThemeButtons.forEach((b) => b.classList.toggle('active', b.dataset.cardTheme === state.shareTheme));
+  els.sharePreviewStage.classList.toggle('checkerboard', state.shareTheme === 'transparent');
+
+  renderShareCardToCanvas(els.shareCardCanvas, act, {
+    format: state.shareFormat,
+    theme: state.shareTheme,
+    privacyTrim: state.sharePrivacyTrim,
+    showWatermark: state.shareWatermark,
+    lang: getLang()
+  });
+}
+
+function openShareCardModal() {
+  const act = state.activities[state.activeIdx];
+  if (!act) return;
+  state.sharePrivacyTrim = state.privacyTrim;
+  els.sharePrivacyTrim.checked = state.sharePrivacyTrim;
+  els.shareWatermark.checked = state.shareWatermark;
+  els.shareFeedback.textContent = '';
+  refreshShareCardPreview();
+  if (typeof els.shareCardModal.showModal === 'function') {
+    els.shareCardModal.showModal();
+  } else {
+    els.shareCardModal.setAttribute('open', '');
+  }
+}
+
+function downloadShareCardPng() {
+  const act = state.activities[state.activeIdx];
+  if (!act) return;
+  const baseName = stripWorkoutExtension(act.fileName);
+  els.shareCardCanvas.toBlob((blob) => {
+    if (!blob) return;
+    downloadBlob(blob, `${baseName}-card-${state.shareFormat}.png`, 'image/png');
+    els.shareFeedback.textContent = t('shareDownloadedOk');
+  }, 'image/png');
+}
+
+async function copyShareCardPng() {
+  if (!navigator.clipboard?.write || typeof window.ClipboardItem !== 'function') {
+    els.shareFeedback.textContent = t('shareCopyUnsupported');
+    return;
+  }
+  try {
+    const blob = await new Promise((resolve) => els.shareCardCanvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('Canvas empty');
+    await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
+    els.shareFeedback.textContent = t('shareCopiedOk');
+  } catch {
+    els.shareFeedback.textContent = t('shareCopyUnsupported');
+  }
+}
+
+// ============================================================================
+// GPX Converter & Anonymizer Modal
+// ============================================================================
+
+function refreshGpxPreviewStats() {
+  const act = state.activities[state.activeIdx];
+  if (!act || !act.meta.hasGps) return;
+  const trimMeters = Number(els.gpxTrimSelect.value) || 0;
+  const trimmed = trimGpsPointsByMeters(act.gpsPoints, trimMeters);
+  els.gpxPreviewStats.textContent = t('gpxStatsSummary', {
+    exported: trimmed.length,
+    original: act.gpsPoints.length,
+    trimmed: Math.max(0, act.gpsPoints.length - trimmed.length)
+  });
+}
+
+function openGpxModal() {
+  const act = state.activities[state.activeIdx];
+  if (!act) return;
+  if (!act.meta.hasGps) {
+    showStatus('gpxNoGpsError', 'warn', {});
+    return;
+  }
+  els.gpxTrimSelect.value = state.privacyTrim ? '300' : '0';
+  refreshGpxPreviewStats();
+  if (typeof els.gpxExportModal.showModal === 'function') {
+    els.gpxExportModal.showModal();
+  } else {
+    els.gpxExportModal.setAttribute('open', '');
+  }
+}
+
+function confirmGpxDownload() {
+  const act = state.activities[state.activeIdx];
+  if (!act) return;
+  const trimMeters = Number(els.gpxTrimSelect.value) || 0;
+  const result = buildSanitizedGpx(act, {
+    trimMeters,
+    stripHr: els.gpxStripHr.checked,
+    stripCadence: els.gpxStripCadence.checked,
+    stripTimestamps: els.gpxStripTimestamps.checked,
+    lang: getLang()
+  });
+  const baseName = stripWorkoutExtension(act.fileName);
+  const suffix = trimMeters > 0 || els.gpxStripTimestamps.checked ? '-clean' : '';
+  downloadBlob(result.xml, `${baseName}${suffix}.gpx`, 'application/gpx+xml;charset=utf-8');
+  closeModalById('gpxExportModal');
+}
+
+function closeModalById(id) {
+  const dlg = $(id);
+  if (!dlg) return;
+  if (typeof dlg.close === 'function' && dlg.open) {
+    dlg.close();
+  } else {
+    dlg.removeAttribute('open');
+  }
 }
 
 function bindEvents() {
@@ -621,12 +970,12 @@ function bindEvents() {
     showStatus('statusDriveDisconnected', 'info', {});
   });
 
-  els.btnDemo.addEventListener('click', () => {
+  els.btnDemo.addEventListener('click', async () => {
     hideStatus();
     try {
       const sampleBuf = generateSampleFitBuffer();
       const sampleName = getLang() === 'en' ? 'sample-run-8km.fit' : 'demo-corrida-8km.fit';
-      addParsedActivity(sampleBuf, sampleName, 'demo');
+      await addParsedActivity(sampleBuf, sampleName, 'demo');
       showStatus('statusDemoLoaded', 'success', {});
     } catch (err) {
       showStatus('statusDemoError', 'error', { error: err.message });
@@ -675,8 +1024,81 @@ function bindEvents() {
     }
   });
 
+  // Exports, Google Calendar & WOW tools
   els.btnExportJson.addEventListener('click', exportCurrentJson);
   els.btnExportCsv.addEventListener('click', exportCurrentCsv);
+  els.btnExportGpx.addEventListener('click', openGpxModal);
+  els.btnSaveCalendar.addEventListener('click', openSaveToGoogleCalendar);
+  els.btnShareCard.addEventListener('click', openShareCardModal);
+
+  // Comparison mode controls
+  els.btnToggleCompare.addEventListener('click', () => {
+    if (state.activities.length < 2) return;
+    state.compareMode = !state.compareMode;
+    renderAll();
+  });
+  els.btnCompareClose.addEventListener('click', () => {
+    state.compareMode = false;
+    renderAll();
+  });
+  els.compareSelectA.addEventListener('change', () => {
+    state.compareIdxA = Number(els.compareSelectA.value);
+    renderCompareView();
+  });
+  els.compareSelectB.addEventListener('change', () => {
+    state.compareIdxB = Number(els.compareSelectB.value);
+    renderCompareView();
+  });
+  els.btnCompareSwap.addEventListener('click', () => {
+    const tmp = state.compareIdxA;
+    state.compareIdxA = state.compareIdxB;
+    state.compareIdxB = tmp;
+    renderCompareView();
+  });
+  els.compareMetricButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.compareMetric = btn.dataset.compareMetric;
+      renderCompareView();
+    });
+  });
+
+  // Share Card Modal events
+  els.shareFormatButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.shareFormat = btn.dataset.cardFormat;
+      refreshShareCardPreview();
+    });
+  });
+  els.shareThemeButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.shareTheme = btn.dataset.cardTheme;
+      refreshShareCardPreview();
+    });
+  });
+  els.sharePrivacyTrim.addEventListener('change', () => {
+    state.sharePrivacyTrim = els.sharePrivacyTrim.checked;
+    refreshShareCardPreview();
+  });
+  els.shareWatermark.addEventListener('change', () => {
+    state.shareWatermark = els.shareWatermark.checked;
+    refreshShareCardPreview();
+  });
+  els.btnShareDownload.addEventListener('click', downloadShareCardPng);
+  els.btnShareCopy.addEventListener('click', copyShareCardPng);
+
+  // GPX Modal events
+  els.gpxTrimSelect.addEventListener('change', refreshGpxPreviewStats);
+  els.btnConfirmGpxDownload.addEventListener('click', confirmGpxDownload);
+
+  // Close buttons & backdrop click on modals
+  document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+    btn.addEventListener('click', () => closeModalById(btn.dataset.closeModal));
+  });
+  [els.shareCardModal, els.gpxExportModal].forEach((dlg) => {
+    dlg.addEventListener('click', (e) => {
+      if (e.target === dlg) closeModalById(dlg.id);
+    });
+  });
 }
 
 function init() {
@@ -695,7 +1117,10 @@ function init() {
   els.drivePendingText = $('drivePendingText');
   els.btnDriveAuthorizeOpen = $('btnDriveAuthorizeOpen');
   els.dashboard = $('dashboard');
+  els.fileTabsBar = $('fileTabsBar');
   els.fileTabs = $('fileTabs');
+  els.btnToggleCompare = $('btnToggleCompare');
+  els.singleView = $('singleView');
   els.actTitle = $('actTitle');
   els.actSubtitle = $('actSubtitle');
   els.actSourceBadge = $('actSourceBadge');
@@ -714,6 +1139,44 @@ function init() {
   els.inspectorPre = $('inspectorPre');
   els.btnExportJson = $('btnExportJson');
   els.btnExportCsv = $('btnExportCsv');
+  els.btnExportGpx = $('btnExportGpx');
+  els.btnSaveCalendar = $('btnSaveCalendar');
+  els.btnShareCard = $('btnShareCard');
+
+  // Compare panel elements
+  els.comparePanel = $('comparePanel');
+  els.btnCompareClose = $('btnCompareClose');
+  els.compareSelectA = $('compareSelectA');
+  els.compareSelectB = $('compareSelectB');
+  els.btnCompareSwap = $('btnCompareSwap');
+  els.compareKpiGrid = $('compareKpiGrid');
+  els.compareChartSvg = $('compareChartSvg');
+  els.compareChartReadout = $('compareChartReadout');
+  els.compareMetricButtons = Array.from(document.querySelectorAll('[data-compare-metric]'));
+  els.cmpColPaceA = $('cmpColPaceA');
+  els.cmpColPaceB = $('cmpColPaceB');
+  els.compareSplitsBody = $('compareSplitsBody');
+
+  // Share Card modal elements
+  els.shareCardModal = $('shareCardModal');
+  els.sharePreviewStage = $('sharePreviewStage');
+  els.shareCardCanvas = $('shareCardCanvas');
+  els.shareFormatButtons = Array.from(document.querySelectorAll('[data-card-format]'));
+  els.shareThemeButtons = Array.from(document.querySelectorAll('[data-card-theme]'));
+  els.sharePrivacyTrim = $('sharePrivacyTrim');
+  els.shareWatermark = $('shareWatermark');
+  els.btnShareDownload = $('btnShareDownload');
+  els.btnShareCopy = $('btnShareCopy');
+  els.shareFeedback = $('shareFeedback');
+
+  // GPX modal elements
+  els.gpxExportModal = $('gpxExportModal');
+  els.gpxTrimSelect = $('gpxTrimSelect');
+  els.gpxStripHr = $('gpxStripHr');
+  els.gpxStripCadence = $('gpxStripCadence');
+  els.gpxStripTimestamps = $('gpxStripTimestamps');
+  els.gpxPreviewStats = $('gpxPreviewStats');
+  els.btnConfirmGpxDownload = $('btnConfirmGpxDownload');
 
   initTheme();
   applyLanguageUI();
