@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Política de Privacidade — Free FIT Viewer</title>
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/app-icon-32x32.png" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=0.3.0" />
 </head>
 <body data-title-pt="Política de Privacidade — Free FIT Viewer" data-title-en="Privacy Policy — Free FIT Viewer">
   <a class="skip-link" href="#mainContent" data-i18n="skipToContent">Pular para o conteúdo principal</a>
@@ -30,7 +30,7 @@
   <main id="mainContent" class="container">
     <article class="legal-card" data-lang-block="pt-BR">
       <h1>Política de Privacidade e Conformidade (LGPD, GDPR e CPRA)</h1>
-      <p class="muted-note">Última atualização: 2026-12-14</p>
+      <p class="muted-note">Última atualização: 2026-12-18</p>
 
       <div class="lgpd-highlight-box">
         <strong>Privacidade desde a concepção (LGPD, GDPR e CPRA):</strong> o Free FIT Viewer não possui backend,
@@ -66,7 +66,7 @@
       <ul>
         <li><strong>Sem venda nem compartilhamento (<em>Do Not Sell or Share</em>):</strong> o Free FIT Viewer não coleta, não vende (<em>sell</em>) e não compartilha (<em>share</em>) informações pessoais para publicidade comportamental entre contextos (<em>cross-context behavioral advertising</em>) nem realiza perfilamento.</li>
         <li><strong>Informações Pessoais Sensíveis (<em>Sensitive Personal Information</em>):</strong> geolocalização precisa (GPS) e dados de saúde presentes nos arquivos <code>.fit</code> permanecem exclusivamente no navegador, sem coleta, armazenamento ou divulgação a terceiros.</li>
-        <li><strong>Não discriminação e transparência:</strong> todas as funcionalidades são gratuitas e acessíveis sem cadastro, rastreamento ou cessão de dados pessoais.</li>
+        <li><strong>Não discriminação e transparência:</strong> todas as funcionalidades são gratuitas e acessíveis sem cadastro, rastreamento obrigatório ou cessão de dados pessoais.</li>
       </ul>
 
       <p>
@@ -90,11 +90,11 @@
         </li>
       </ul>
 
-      <h2>4. Armazenamento local, telemetria e acessibilidade (VLibras)</h2>
+      <h2>4. Armazenamento local, métricas opcionais (GA4) e acessibilidade (VLibras)</h2>
       <ul>
-        <li><strong>Sem cookies de rastreamento ou analytics:</strong> o aplicativo não utiliza Google Analytics, pixels ou cookies publicitários.</li>
-        <li><strong>Preferências e sessão local:</strong> o <code>localStorage</code> do navegador guarda apenas sua escolha de tema (claro/escuro), idioma (PT/EN) e, quando você usa a integração com o Google Drive™, o token OAuth temporário de curta duração (~1 hora), removível a qualquer momento pelo botão <strong>"Desconectar Drive"</strong>.</li>
-        <li><strong>VLibras (acessibilidade em Libras):</strong> para promover acessibilidade, a interface integra o widget oficial do Governo Federal (<code>vlibras.gov.br</code>), que traduz textos da página para Libras sem ter acesso aos seus arquivos <code>.fit</code> ou dados do Google Drive™.</li>
+        <li><strong>Google Analytics 4 estritamente opcional (Consent Mode v2):</strong> a página web em <code>luthiano.com/free-fit-viewer</code> oferece métricas agregadas de visitação via Google Analytics 4 <strong>exclusivamente mediante consentimento prévio e expresso</strong> no aviso de cookies. Sem o seu aceite, nenhum script ou cookie do Google Analytics é carregado. Recursos de publicidade, <em>Google Signals</em> e personalização de anúncios permanecem desativados; parâmetros de URL (como o parâmetro <code>state</code> do Google Drive™) são descartados antes do envio; e nenhum arquivo esportivo, nome de arquivo, coordenada GPS ou dado de saúde é enviado ao Google Analytics. Você pode aceitar, recusar ou revogar sua escolha a qualquer momento em <a href="#cookies" data-analytics-prefs>Preferências de cookies</a>. Saiba mais em <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">Como o Google usa informações de sites ou apps que usam nossos serviços</a>.</li>
+        <li><strong>Preferências e sessão local:</strong> o <code>localStorage</code> do navegador guarda apenas sua escolha de tema (claro/escuro), idioma (PT/EN), preferência de cookies de análise (<code>luthiano_analytics_consent_v1</code>) e, quando você usa a integração com o Google Drive™, o token OAuth temporário de curta duração (~1 hora), removível a qualquer momento pelo botão <strong>"Desconectar Drive"</strong>.</li>
+        <li><strong>VLibras (acessibilidade em Libras):</strong> para promover acessibilidade, a interface carrega sob demanda (apenas quando o idioma português está ativo) o widget oficial do Governo Federal (<code>vlibras.gov.br</code>), que traduz textos da página para Libras sem ter acesso aos seus arquivos <code>.fit</code> ou dados do Google Drive™. Na versão em inglês, o recurso não é carregado.</li>
         <li><strong>Hospedagem estática:</strong> os arquivos estáticos da aplicação são entregues via GitHub Pages (GitHub, Inc.), que pode processar logs técnicos padrão de rede HTTP para entrega de conteúdo, sem qualquer acesso aos arquivos <code>.fit</code> abertos no navegador.</li>
       </ul>
 
@@ -114,7 +114,7 @@
 
     <article class="legal-card" data-lang-block="en" hidden>
       <h1>Privacy Policy &amp; Compliance (GDPR, CPRA &amp; LGPD)</h1>
-      <p class="muted-note">Last updated: 2026-12-14</p>
+      <p class="muted-note">Last updated: 2026-12-18</p>
 
       <div class="lgpd-highlight-box">
         <strong>Privacy by Design (GDPR, CPRA &amp; LGPD Compliant):</strong> Free FIT Viewer has no backend server,
@@ -142,7 +142,7 @@
       <ul>
         <li><strong>Do Not Sell or Share:</strong> Free FIT Viewer does not collect, sell, or share personal information for cross-context behavioral advertising, nor does it engage in user profiling.</li>
         <li><strong>Sensitive Personal Information:</strong> precise geolocation (GPS) and health metrics contained in <code>.fit</code> files are processed solely on your local device and are never retained or disclosed to third parties.</li>
-        <li><strong>Non-discrimination &amp; direct control:</strong> all features are free to use without accounts, tracking, or submitting personal data.</li>
+        <li><strong>Non-discrimination &amp; direct control:</strong> all features are free to use without accounts, mandatory tracking, or submitting personal data.</li>
       </ul>
 
       <h3>LGPD — Brazil (Law No. 13.709/2018)</h3>
@@ -172,11 +172,11 @@
         </li>
       </ul>
 
-      <h2>4. Local storage, telemetry, and accessibility (VLibras)</h2>
+      <h2>4. Local storage, optional analytics (GA4), and accessibility (VLibras)</h2>
       <ul>
-        <li><strong>No tracking cookies or analytics:</strong> Free FIT Viewer uses zero analytics scripts or advertising cookies.</li>
-        <li><strong>Local preferences and temporary session:</strong> browser <code>localStorage</code> stores only your light/dark theme, language choice (PT/EN), and, when you use Google Drive™ integration, the short-lived OAuth token (~1 hour), which you can clear anytime via <strong>"Disconnect Drive"</strong>.</li>
-        <li><strong>VLibras accessibility widget:</strong> the interface includes the official Brazilian Government VLibras widget (<code>vlibras.gov.br</code>) for Brazilian Sign Language accessibility; it never accesses your <code>.fit</code> files or Google Drive™ data.</li>
+        <li><strong>Strictly opt-in Google Analytics 4 (Consent Mode v2):</strong> the web page hosted at <code>luthiano.com/free-fit-viewer</code> supports aggregate visit analytics via Google Analytics 4 <strong>only after your explicit opt-in consent</strong> in the cookie banner. Unless you accept, zero Google Analytics scripts or cookies are loaded. Advertising features, Google Signals, and ad personalization remain disabled; URL query parameters (including Google Drive™'s <code>state</code> parameter) are stripped before any measurement; and no workout files, filenames, GPS coordinates, or health metrics are ever sent to Google Analytics. You may accept, decline, or revoke your choice at any time via <a href="#cookies" data-analytics-prefs>Cookie preferences</a>. Learn more at <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">How Google uses information from sites or apps that use our services</a>.</li>
+        <li><strong>Local preferences and temporary session:</strong> browser <code>localStorage</code> stores only your light/dark theme, language choice (PT/EN), analytics cookie choice (<code>luthiano_analytics_consent_v1</code>), and, when you use Google Drive™ integration, the short-lived OAuth token (~1 hour), which you can clear anytime via <strong>"Disconnect Drive"</strong>.</li>
+        <li><strong>VLibras accessibility widget (Portuguese only):</strong> the official Brazilian Government VLibras widget (<code>vlibras.gov.br</code>) for Brazilian Sign Language accessibility is loaded on demand only when the Portuguese (PT-BR) interface is active. In English, no request is made to <code>vlibras.gov.br</code>. Even when enabled in Portuguese, it never accesses your <code>.fit</code> files or Google Drive™ data.</li>
         <li><strong>Static hosting:</strong> application files are served statically via GitHub Pages (GitHub, Inc.), which may process standard HTTP network metadata to deliver static assets, with zero access to any <code>.fit</code> files opened in your browser.</li>
       </ul>
 
@@ -184,7 +184,7 @@
       <p>
         The entire source code is publicly auditable on GitHub (<a href="https://github.com/luthiano/free-fit-viewer" target="_blank" rel="noopener">github.com/luthiano/free-fit-viewer</a>).
         For help or questions, visit the <a href="./support.html">Support page</a>.
-        Independent open-source project by Luthiano Vasconcelos, with no institutional affiliation with TRE-CE.
+        Independent open-source project by <a href="https://luthiano.com" target="_blank" rel="noopener">Luthiano Vasconcelos</a>, with no institutional affiliation with TRE-CE.
       </p>
       <p class="muted-note">
         The <code>.FIT</code> (<em>Flexible and Interoperable Data Transfer</em>) format is a proprietary technology owned by Garmin International, Inc.
@@ -195,25 +195,12 @@
     </article>
   </main>
 
-  <!-- VLibras Accessibility Widget (Gov.br) -->
-  <div vw class="enabled">
-    <div vw-access-button class="active"></div>
-    <div vw-plugin-wrapper>
-      <div class="vw-plugin-top-wrapper"></div>
-    </div>
-  </div>
-  <script src="https://vlibras.gov.br/app/vlibras-plugin.js" defer></script>
-  <script>
-    window.addEventListener('load', function () {
-      if (window.VLibras && typeof window.VLibras.Widget === 'function') {
-        new window.VLibras.Widget('https://vlibras.gov.br/app');
-      }
-    });
-  </script>
+  <!-- VLibras Accessibility Widget (Gov.br) loaded on demand by js/i18n.js only when language is pt-BR -->
 
   <script type="module">
-    import { initSimplePage } from './js/i18n.js';
+    import { initSimplePage } from './js/i18n.js?v=0.3.0';
     document.addEventListener('DOMContentLoaded', initSimplePage);
   </script>
+  <script src="./js/analytics-consent.js?v=0.3.0" defer data-site="free-fit-viewer" data-privacy-url="./privacy.html"></script>
 </body>
 </html>

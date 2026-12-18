@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Termos de Uso — Free FIT Viewer</title>
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/app-icon-32x32.png" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=0.3.0" />
 </head>
 <body data-title-pt="Termos de Uso — Free FIT Viewer" data-title-en="Terms of Service — Free FIT Viewer">
   <a class="skip-link" href="#mainContent" data-i18n="skipToContent">Pular para o conteúdo principal</a>
@@ -127,25 +127,12 @@
     </article>
   </main>
 
-  <!-- VLibras Accessibility Widget (Gov.br) -->
-  <div vw class="enabled">
-    <div vw-access-button class="active"></div>
-    <div vw-plugin-wrapper>
-      <div class="vw-plugin-top-wrapper"></div>
-    </div>
-  </div>
-  <script src="https://vlibras.gov.br/app/vlibras-plugin.js" defer></script>
-  <script>
-    window.addEventListener('load', function () {
-      if (window.VLibras && typeof window.VLibras.Widget === 'function') {
-        new window.VLibras.Widget('https://vlibras.gov.br/app');
-      }
-    });
-  </script>
+  <!-- VLibras Accessibility Widget (Gov.br) loaded on demand by js/i18n.js only when language is pt-BR -->
 
   <script type="module">
-    import { initSimplePage } from './js/i18n.js';
+    import { initSimplePage } from './js/i18n.js?v=0.3.0';
     document.addEventListener('DOMContentLoaded', initSimplePage);
   </script>
+  <script src="./js/analytics-consent.js?v=0.3.0" defer data-site="free-fit-viewer" data-privacy-url="./privacy.html"></script>
 </body>
 </html>

@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Free FIT Viewer — Visualizador gratuito de arquivos .fit no navegador e Google Drive™</title>
-  <meta name="description" content="Visualize arquivos .fit (Amazfit®/Zepp®, Garmin®, COROS®, Polar®, Suunto®) direto no navegador ou pelo Google Drive™, 100% local, open-source e compatível com LGPD, GDPR e CPRA." />
+  <title>Free FIT Viewer — Visualizador gratuito de arquivos .fit, .tcx e .gpx no navegador e Google Drive™</title>
+  <meta name="description" content="Visualize arquivos .fit, .fit.gz, .tcx, .tcx.gz e .gpx (Amazfit®/Zepp®, Garmin®, COROS®, Polar®, Suunto®) direto no navegador ou pelo Google Drive™, 100% local, open-source e compatível com LGPD, GDPR e CPRA." />
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/app-icon-32x32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="./assets/icons/app-icon-16x16.png" />
   <link rel="apple-touch-icon" sizes="256x256" href="./assets/icons/app-icon-256x256.png" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=0.3.0" />
 </head>
 <body data-title-key="pageTitle" data-desc-key="pageDescription">
   <a class="skip-link" href="#mainContent" data-i18n="skipToContent">Pular para o conteúdo principal</a>
@@ -19,7 +19,7 @@
         <img class="brand-icon-img" src="./assets/icons/app-icon-128x128.png" width="38" height="38" alt="Free FIT Viewer" />
         <span>
           <span class="brand-title">Free FIT Viewer</span>
-          <span class="brand-sub" data-i18n="brandSub">luthiano.com</span>
+          <span class="brand-sub" data-i18n="brandSub">Abra, compare e compartilhe seus treinos FIT, GPX e TCX no navegador. Grátis, sem conta e 100% privado.</span>
         </span>
       </a>
 
@@ -44,19 +44,19 @@
     <div id="statusBanner" class="status-banner" role="status" aria-live="polite" hidden></div>
 
     <section class="dropzone" id="dropZone" aria-labelledby="dropTitle">
-      <h1 id="dropTitle" data-i18n="dropTitle">Visualize arquivos .fit em segundos</h1>
+      <h1 id="dropTitle" data-i18n="dropTitle">Visualize arquivos .fit, .tcx e .gpx em segundos</h1>
       <p data-i18n-html="dropLead">
-        Arraste um ou mais arquivos <strong>.fit</strong> (Amazfit®/Zepp®, Garmin®, COROS®, Polar®, Suunto®) ou abra direto do seu
+        Arraste um ou mais arquivos <strong>.fit</strong>, <strong>.fit.gz</strong>, <strong>.tcx</strong>, <strong>.tcx.gz</strong> ou <strong>.gpx</strong> (Amazfit®/Zepp®, Garmin®, COROS®, Polar®, Suunto®) ou abra direto do seu
         <strong>Google Drive™</strong>. Tudo roda localmente no seu navegador: nenhum dado sai do seu dispositivo.
       </p>
 
       <div class="drop-actions">
-        <button type="button" class="btn btn-primary" id="btnLocalFile" data-i18n="btnLocalFile">Escolher arquivo .fit</button>
+        <button type="button" class="btn btn-primary" id="btnLocalFile" data-i18n="btnLocalFile">Escolher arquivo de treino</button>
         <button type="button" class="btn" id="btnDrive" data-i18n="btnDrive">Abrir do Google Drive™</button>
         <button type="button" class="btn btn-ghost" id="btnDemo" data-i18n="btnDemo">Testar com .fit de exemplo</button>
       </div>
 
-      <input type="file" id="fileInput" accept=".fit,.FIT,application/octet-stream" multiple hidden />
+      <input type="file" id="fileInput" accept=".fit,.FIT,.tcx,.TCX,.gpx,.GPX,.gz,.GZ,application/octet-stream,application/gzip,application/xml,text/xml" multiple hidden />
 
       <div class="privacy-bar">
         <span class="dot-live" aria-hidden="true"></span>
@@ -79,127 +79,295 @@
     </section>
 
     <section id="dashboard" class="dashboard" hidden>
-      <div id="fileTabs" class="file-tabs" hidden></div>
-
-      <div class="activity-header">
-        <div>
-          <h2 id="actTitle">Atividade</h2>
-          <p class="activity-sub" id="actSubtitle"></p>
-        </div>
-        <div class="badge-row">
-          <span class="badge" id="actSourceBadge">Local</span>
-          <span class="badge badge-ok" id="crcBadge">FIT CRC OK</span>
-          <button type="button" class="btn btn-sm" id="btnExportJson" data-i18n="btnExportJson">Exportar JSON</button>
-          <button type="button" class="btn btn-sm" id="btnExportCsv" data-i18n="btnExportCsv">Exportar CSV</button>
-        </div>
+      <div id="fileTabsBar" class="file-tabs-bar" hidden>
+        <div id="fileTabs" class="file-tabs"></div>
+        <button type="button" class="btn btn-sm btn-accent" id="btnToggleCompare" data-i18n="btnCompareMode" hidden>⇄ Comparar 2 treinos</button>
       </div>
 
-      <div class="kpi-grid" id="kpiGrid"></div>
+      <!-- Side-by-side Comparison Panel (Ghost Overlay) -->
+      <section id="comparePanel" class="compare-panel" aria-labelledby="compareTitle" hidden>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 id="compareTitle" class="card-title" data-i18n="compareTitle">Comparação lado a lado (Ghost Overlay)</h2>
+              <p class="compare-sub" data-i18n="compareSub">Compare métricas, curvas por distância e parciais entre dois treinos abertos.</p>
+            </div>
+            <button type="button" class="btn btn-sm btn-ghost" id="btnCompareClose" data-i18n="btnCompareClose">← Voltar ao treino individual</button>
+          </div>
 
-      <div class="grid-2">
+          <div class="compare-selectors">
+            <label class="compare-select-group">
+              <span class="compare-dot compare-dot-a" aria-hidden="true"></span>
+              <span data-i18n="compareWorkoutA">Treino A (base)</span>
+              <select id="compareSelectA"></select>
+            </label>
+            <button type="button" class="btn btn-sm" id="btnCompareSwap" data-i18n-aria="compareSwapLabel" aria-label="Inverter treinos A e B">⇄</button>
+            <label class="compare-select-group">
+              <span class="compare-dot compare-dot-b" aria-hidden="true"></span>
+              <span data-i18n="compareWorkoutB">Treino B (referência)</span>
+              <select id="compareSelectB"></select>
+            </label>
+          </div>
+
+          <div id="compareKpiGrid" class="compare-kpi-grid"></div>
+        </div>
+
         <article class="card">
           <div class="card-head">
-            <h3 class="card-title" data-i18n="cardTelemetry">Telemetria ao longo do treino</h3>
-            <div class="seg-group" role="tablist" aria-label="Métrica do gráfico">
-              <button type="button" class="seg-btn active" data-metric="hr" data-i18n="metricHrShort">FC</button>
-              <button type="button" class="seg-btn" data-metric="pace" data-i18n="metricPaceShort">Ritmo</button>
-              <button type="button" class="seg-btn" data-metric="altitude" data-i18n="metricAltitudeShort">Elevação</button>
-              <button type="button" class="seg-btn" data-metric="cadence" data-i18n="metricCadenceShort">Cadência</button>
+            <div class="compare-legend-wrap">
+              <h3 class="card-title" data-i18n="compareChartTitle">Telemetria sobreposta por distância</h3>
+              <div class="compare-legend">
+                <span><i class="legend-line legend-line-a"></i> A</span>
+                <span><i class="legend-line legend-line-b"></i> B</span>
+              </div>
+            </div>
+            <div class="seg-group" role="tablist" aria-label="Métrica de comparação">
+              <button type="button" class="seg-btn active" data-compare-metric="hr" data-i18n="metricHrShort">FC</button>
+              <button type="button" class="seg-btn" data-compare-metric="pace" data-i18n="metricPaceShort">Ritmo</button>
+              <button type="button" class="seg-btn" data-compare-metric="altitude" data-i18n="metricAltitudeShort">Elevação</button>
+              <button type="button" class="seg-btn" data-compare-metric="cadence" data-i18n="metricCadenceShort">Cadência</button>
             </div>
           </div>
-          <svg id="chartSvg" class="chart-svg" viewBox="0 0 680 210" role="img" aria-label="Gráfico de telemetria"></svg>
-          <p id="chartReadout" class="chart-readout"></p>
+          <svg id="compareChartSvg" class="chart-svg" viewBox="0 0 680 230" role="img" aria-label="Gráfico comparativo de telemetria"></svg>
+          <p id="compareChartReadout" class="chart-readout"></p>
         </article>
 
         <article class="card">
           <div class="card-head">
-            <h3 class="card-title" data-i18n="cardRoute">Silhueta do trajeto</h3>
-            <label class="inline-check">
-              <input type="checkbox" id="privacyTrimToggle" checked />
-              <span data-i18n="privacyTrimLabel">Recortar início/fim (privacidade)</span>
-            </label>
-          </div>
-          <svg id="routeSvg" class="route-svg" viewBox="0 0 320 220" role="img" aria-label="Silhueta normalizada do percurso"></svg>
-          <p class="chart-readout" data-i18n="routeHint">Desenho vetorial sem mapa de ruas: preserva a forma sem expor endereços.</p>
-        </article>
-      </div>
-
-      <div class="grid-2-eq">
-        <article class="card">
-          <div class="card-head">
-            <h3 class="card-title" data-i18n="cardZones">Zonas de Frequência Cardíaca</h3>
-            <label class="zone-controls">
-              <span data-i18n="maxHrLabel">FC máx:</span>
-              <input type="number" id="maxHrInput" min="130" max="230" value="185" />
-              <span>bpm</span>
-            </label>
-          </div>
-          <div id="zonesContainer"></div>
-        </article>
-
-        <article class="card">
-          <div class="card-head">
-            <h3 class="card-title" data-i18n="cardLaps">Parciais (Laps / Splits)</h3>
-            <span class="badge" id="lapsSourceBadge">Parciais</span>
+            <h3 class="card-title" data-i18n="compareSplitsTitle">Parciais comparadas (A vs B)</h3>
           </div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
                   <th data-i18n="colSplit">Parcial</th>
-                  <th data-i18n="colDistance">Distância</th>
-                  <th data-i18n="colTime">Tempo</th>
-                  <th id="colPaceHeader" data-i18n="colPace">Ritmo</th>
-                  <th data-i18n="colAvgHr">FC média</th>
-                  <th data-i18n="colCadence">Cadência</th>
+                  <th id="cmpColPaceA" data-i18n="cmpColPaceA">Ritmo A</th>
+                  <th id="cmpColPaceB" data-i18n="cmpColPaceB">Ritmo B</th>
+                  <th data-i18n="cmpColDeltaPace">Δ Ritmo</th>
+                  <th data-i18n="cmpColHrA">FC A</th>
+                  <th data-i18n="cmpColHrB">FC B</th>
+                  <th data-i18n="cmpColDeltaHr">Δ FC</th>
                 </tr>
               </thead>
-              <tbody id="lapsBody"></tbody>
+              <tbody id="compareSplitsBody"></tbody>
             </table>
           </div>
         </article>
-      </div>
+      </section>
 
-      <article class="card">
-        <details class="inspector">
-          <summary data-i18n="inspectorSummary">Inspecionar metadados binários .FIT (modo técnico)</summary>
-          <pre id="inspectorPre"></pre>
-        </details>
-      </article>
+      <!-- Single Activity Dashboard -->
+      <div id="singleView" class="single-view">
+        <div class="activity-header">
+          <div>
+            <h2 id="actTitle">Atividade</h2>
+            <p class="activity-sub" id="actSubtitle"></p>
+          </div>
+          <div class="badge-row">
+            <span class="badge" id="actSourceBadge">Local</span>
+            <span class="badge badge-ok" id="crcBadge">FIT CRC OK</span>
+            <button type="button" class="btn btn-sm" id="btnExportJson" data-i18n="btnExportJson">Exportar JSON</button>
+            <button type="button" class="btn btn-sm" id="btnExportCsv" data-i18n="btnExportCsv">Exportar CSV</button>
+            <button type="button" class="btn btn-sm" id="btnExportGpx" data-i18n="btnExportGpx">Exportar GPX</button>
+            <button type="button" class="btn btn-sm btn-accent" id="btnSaveCalendar" data-i18n="btnSaveCalendar">📅 Salvar no Google Agenda</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btnShareCard" data-i18n="btnShareCard">🤳 Gerar Card</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-head">
+              <h3 class="card-title" data-i18n="cardTelemetry">Telemetria ao longo do treino</h3>
+              <div class="seg-group" role="tablist" aria-label="Métrica do gráfico">
+                <button type="button" class="seg-btn active" data-metric="hr" data-i18n="metricHrShort">FC</button>
+                <button type="button" class="seg-btn" data-metric="pace" data-i18n="metricPaceShort">Ritmo</button>
+                <button type="button" class="seg-btn" data-metric="altitude" data-i18n="metricAltitudeShort">Elevação</button>
+                <button type="button" class="seg-btn" data-metric="cadence" data-i18n="metricCadenceShort">Cadência</button>
+              </div>
+            </div>
+            <svg id="chartSvg" class="chart-svg" viewBox="0 0 680 210" role="img" aria-label="Gráfico de telemetria"></svg>
+            <p id="chartReadout" class="chart-readout"></p>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h3 class="card-title" data-i18n="cardRoute">Silhueta do trajeto</h3>
+              <label class="inline-check">
+                <input type="checkbox" id="privacyTrimToggle" checked />
+                <span data-i18n="privacyTrimLabel">Recortar início/fim (privacidade)</span>
+              </label>
+            </div>
+            <svg id="routeSvg" class="route-svg" viewBox="0 0 320 220" role="img" aria-label="Silhueta normalizada do percurso"></svg>
+            <p class="chart-readout" data-i18n="routeHint">Desenho vetorial sem mapa de ruas: preserva a forma sem expor endereços.</p>
+          </article>
+        </div>
+
+        <div class="grid-2-eq">
+          <article class="card">
+            <div class="card-head">
+              <h3 class="card-title" data-i18n="cardZones">Zonas de Frequência Cardíaca</h3>
+              <label class="zone-controls">
+                <span data-i18n="maxHrLabel">FC máx:</span>
+                <input type="number" id="maxHrInput" min="130" max="230" value="185" />
+                <span>bpm</span>
+              </label>
+            </div>
+            <div id="zonesContainer"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h3 class="card-title" data-i18n="cardLaps">Parciais (Laps / Splits)</h3>
+              <span class="badge" id="lapsSourceBadge">Parciais</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="colSplit">Parcial</th>
+                    <th data-i18n="colDistance">Distância</th>
+                    <th data-i18n="colTime">Tempo</th>
+                    <th id="colPaceHeader" data-i18n="colPace">Ritmo</th>
+                    <th data-i18n="colAvgHr">FC média</th>
+                    <th data-i18n="colCadence">Cadência</th>
+                  </tr>
+                </thead>
+                <tbody id="lapsBody"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+
+        <article class="card">
+          <details class="inspector">
+            <summary data-i18n="inspectorSummary">Inspecionar metadados técnicos do arquivo</summary>
+            <pre id="inspectorPre"></pre>
+          </details>
+        </article>
+      </div>
     </section>
   </main>
 
+  <!-- Share Card Modal -->
+  <dialog id="shareCardModal" class="app-modal" aria-labelledby="shareCardTitle">
+    <div class="modal-head">
+      <div>
+        <h3 id="shareCardTitle" data-i18n="shareModalTitle">Gerar Card Compartilhável (PNG)</h3>
+        <p class="modal-sub" data-i18n="shareModalSub">Renderizado 100% localmente no navegador. Ideal para Stories, WhatsApp ou Feed.</p>
+      </div>
+      <button type="button" class="btn btn-sm btn-ghost modal-close" data-close-modal="shareCardModal" aria-label="Fechar">✕</button>
+    </div>
+
+    <div class="share-modal-body">
+      <div class="share-preview-stage" id="sharePreviewStage">
+        <canvas id="shareCardCanvas"></canvas>
+      </div>
+
+      <div class="share-controls">
+        <div class="control-block">
+          <span class="control-label" data-i18n="shareFormatLabel">Formato</span>
+          <div class="seg-group" role="group">
+            <button type="button" class="seg-btn active" data-card-format="story" data-i18n="shareFmtStory">Story 9:16</button>
+            <button type="button" class="seg-btn" data-card-format="square" data-i18n="shareFmtSquare">Feed 1:1</button>
+            <button type="button" class="seg-btn" data-card-format="wide" data-i18n="shareFmtWide">Wide 16:9</button>
+          </div>
+        </div>
+
+        <div class="control-block">
+          <span class="control-label" data-i18n="shareThemeLabel">Tema</span>
+          <div class="seg-group" role="group">
+            <button type="button" class="seg-btn active" data-card-theme="dark" data-i18n="shareThemeDark">Escuro</button>
+            <button type="button" class="seg-btn" data-card-theme="light" data-i18n="shareThemeLight">Claro</button>
+            <button type="button" class="seg-btn" data-card-theme="transparent" data-i18n="shareThemeTransparent">Transparente</button>
+          </div>
+        </div>
+
+        <div class="control-checks">
+          <label class="inline-check">
+            <input type="checkbox" id="sharePrivacyTrim" checked />
+            <span data-i18n="privacyTrimLabel">Recortar início/fim (privacidade)</span>
+          </label>
+          <label class="inline-check">
+            <input type="checkbox" id="shareWatermark" checked />
+            <span data-i18n="shareWatermarkLabel">Mostrar assinatura discreta</span>
+          </label>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-primary" id="btnShareDownload" data-i18n="shareBtnDownload">Baixar PNG</button>
+          <button type="button" class="btn" id="btnShareCopy" data-i18n="shareBtnCopy">Copiar imagem</button>
+        </div>
+        <p id="shareFeedback" class="modal-feedback" aria-live="polite"></p>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- GPX Converter & Anonymizer Modal -->
+  <dialog id="gpxExportModal" class="app-modal app-modal-sm" aria-labelledby="gpxModalTitle">
+    <div class="modal-head">
+      <div>
+        <h3 id="gpxModalTitle" data-i18n="gpxModalTitle">Exportar GPX limpo e anônimo</h3>
+        <p class="modal-sub" data-i18n="gpxModalSub">Converta para .GPX universal protegendo seu endereço de início/fim e dados sensíveis.</p>
+      </div>
+      <button type="button" class="btn btn-sm btn-ghost modal-close" data-close-modal="gpxExportModal" aria-label="Fechar">✕</button>
+    </div>
+
+    <div class="gpx-modal-body">
+      <div class="control-block">
+        <label class="control-label" for="gpxTrimSelect" data-i18n="gpxTrimLabel">Recortar início e fim do trajeto (privacidade)</label>
+        <select id="gpxTrimSelect" class="modal-select">
+          <option value="0" data-i18n="gpxTrim0">Sem recorte (0 m)</option>
+          <option value="200">200 m</option>
+          <option value="300" selected>300 m</option>
+          <option value="500">500 m</option>
+          <option value="1000">1.000 m</option>
+        </select>
+      </div>
+
+      <div class="control-checks">
+        <label class="inline-check">
+          <input type="checkbox" id="gpxStripHr" />
+          <span data-i18n="gpxStripHrLabel">Remover frequência cardíaca (FC)</span>
+        </label>
+        <label class="inline-check">
+          <input type="checkbox" id="gpxStripCadence" />
+          <span data-i18n="gpxStripCadenceLabel">Remover cadência</span>
+        </label>
+        <label class="inline-check">
+          <input type="checkbox" id="gpxStripTimestamps" />
+          <span data-i18n="gpxStripTimeLabel">Remover data/hora exata (exportar apenas a rota)</span>
+        </label>
+      </div>
+
+      <p id="gpxPreviewStats" class="gpx-preview-stats"></p>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="btnConfirmGpxDownload" data-i18n="gpxBtnDownload">Baixar arquivo .GPX</button>
+        <button type="button" class="btn btn-ghost" data-close-modal="gpxExportModal" data-i18n="btnCancel">Cancelar</button>
+      </div>
+    </div>
+  </dialog>
+
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span data-i18n="footerNote">Free FIT Viewer · Projeto independente de código aberto</span>
+      <span data-i18n="footerNote">Free FIT Viewer</span>
       <nav class="footer-links" aria-label="Links legais e suporte">
         <a href="./privacy.html" data-i18n="footerPrivacy">Política de Privacidade</a>
         <a href="./terms.html" data-i18n="footerTerms">Termos de Uso</a>
         <a href="./support.html" data-i18n="footerSupport">Suporte</a>
+        <a href="#cookies" data-analytics-prefs data-i18n="footerCookies">Preferências de cookies</a>
         <a href="https://github.com/luthiano/free-fit-viewer" target="_blank" rel="noopener" data-i18n="footerGitHub">GitHub</a>
       </nav>
     </div>
     <p class="container footer-trademarks" data-i18n="footerTrademarks">
-      O formato .FIT (Flexible and Interoperable Data Transfer) é tecnologia proprietária da Garmin International, Inc. Garmin® e ANT+® são marcas registradas da Garmin Ltd. ou de suas subsidiárias. Amazfit® e Zepp® são marcas registradas da Zepp Health Corporation. COROS® é marca registrada da COROS Wearables, Inc. Polar® é marca registrada da Polar Electro Oy. Suunto® é marca registrada da Suunto Oy. Google Drive™ e Google Workspace™ são marcas comerciais da Google LLC. Sem afiliação ou endosso.
+      Os formatos .FIT (Flexible and Interoperable Data Transfer) e .TCX (Training Center XML) são tecnologias da Garmin International, Inc. O formato .GPX é um esquema XML aberto mantido pela TopoGrafix. Garmin® e ANT+® são marcas registradas da Garmin Ltd. ou de suas subsidiárias. Amazfit® e Zepp® são marcas registradas da Zepp Health Corporation. COROS® é marca registrada da COROS Wearables, Inc. Polar® é marca registrada da Polar Electro Oy. Suunto® é marca registrada da Suunto Oy. Google Drive™, Google Calendar™ e Google Workspace™ são marcas comerciais da Google LLC. Sem afiliação ou endosso.
     </p>
   </footer>
 
-  <!-- VLibras Accessibility Widget (Gov.br) -->
-  <div vw class="enabled">
-    <div vw-access-button class="active"></div>
-    <div vw-plugin-wrapper>
-      <div class="vw-plugin-top-wrapper"></div>
-    </div>
-  </div>
-  <script src="https://vlibras.gov.br/app/vlibras-plugin.js" defer></script>
-  <script>
-    window.addEventListener('load', function () {
-      if (window.VLibras && typeof window.VLibras.Widget === 'function') {
-        new window.VLibras.Widget('https://vlibras.gov.br/app');
-      }
-    });
-  </script>
+  <!-- VLibras Accessibility Widget (Gov.br) loaded on demand by js/i18n.js only when language is pt-BR -->
 
-  <script type="module" src="./js/app.js?v=0.2.2"></script>
+  <script type="module" src="./js/app.js?v=0.3.0"></script>
+  <script src="./js/analytics-consent.js?v=0.3.0" defer data-site="free-fit-viewer" data-privacy-url="./privacy.html"></script>
 </body>
 </html>
