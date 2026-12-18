@@ -535,7 +535,7 @@ export function parseFitArrayBuffer(arrayBuffer, fileName = 'activity.fit') {
   return buildActivitySummary(parsed);
 }
 
-function haversineMeters(lat1, lon1, lat2, lon2) {
+export function haversineMeters(lat1, lon1, lat2, lon2) {
   const R = 6371000;
   const toRad = (deg) => (deg * Math.PI) / 180;
   const dLat = toRad(lat2 - lat1);
@@ -689,6 +689,8 @@ function buildActivitySummary(parsed) {
   return {
     fileName: parsed.fileName,
     fileSize: parsed.fileSize,
+    format: 'fit',
+    compressed: false,
     crcValid: parsed.crcValid,
     headers: parsed.headers,
     messageCounts: parsed.messageCounts,
@@ -730,7 +732,7 @@ function buildActivitySummary(parsed) {
   };
 }
 
-function computeAerobicDecoupling(records) {
+export function computeAerobicDecoupling(records) {
   const valid = records.filter((r) => r.hr && r.hr > 60 && r.speedMs && r.speedMs > 0.8);
   if (valid.length < 20) return null;
 
@@ -771,6 +773,10 @@ function buildLaps(rawLaps, records, doubleRunningCadence) {
   }
 
   // Generate automatic 1 km splits from records
+  return buildAutoKmSplits(records);
+}
+
+export function buildAutoKmSplits(records) {
   const splits = [];
   if (!records.length) return splits;
 

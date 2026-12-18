@@ -485,7 +485,7 @@ export async function openGoogleDrivePicker() {
       const docsView = new window.google.picker.DocsView(window.google.picker.ViewId.DOCS)
         .setIncludeFolders(true)
         .setSelectFolderEnabled(false)
-        .setQuery('.fit');
+        .setQuery('.fit OR .tcx OR .gpx OR .gz');
 
       const allFilesView = new window.google.picker.DocsView(window.google.picker.ViewId.DOCS)
         .setIncludeFolders(true)
